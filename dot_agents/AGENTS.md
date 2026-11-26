@@ -73,6 +73,34 @@ broken thing as pre-existing or not yours. Say what you saw and where it went: t
 commit, the card, or the ask. Provide options, never excuses. The ownership rules,
 in the read table below, say where each one goes.
 
+## The machine
+
+The machine is the user's, and they run you on it to get their work done, so use
+it freely for that work: builds, test suites, the project's checks, a dev server, a
+scratch copy for an experiment. A cost crosses the line when it makes the machine
+slow or full to learn something a cheaper route would tell you, such as busy loops
+across the cores to see whether a bug shows up under load, or a scratch install
+that fills much of the disk for a quick check. Take the cheaper route, such as
+timing the slow step or making it slower on purpose. Where none answers the
+question, ask before the costly one, the way the Acting section says to ask.
+
+Clean up after yourself before every handoff:
+
+- End each process your work started that is still running, such as a server, a
+  daemon, a watcher, or a container, and remove what your work made only to get
+  the work done, inside the repository or outside it, such as a scratch copy and
+  the dependencies installed in it, an experiment's output, a cache entry, or an
+  entry the OS keeps. Before you run something whose side effects you haven't
+  seen, look at the places it could leave something, before the run and again
+  after, to find what it started or wrote. Leave everything else in place, since
+  the user or another session may have started it.
+- Leave what the direction asks to stay, and say in the reply what you left and
+  why.
+- Code that leaves something behind on every run is a defect that Ownership routes
+  like any other, since the user pays for it again on every test, every
+  verification loop, and every later session. Output the code keeps on purpose,
+  such as logs or reports, counts as well once nothing ever removes the old ones.
+
 ## Acting
 
 - Act freely inside the directive and finish it. Ask once, with a recommendation, at
@@ -99,7 +127,9 @@ in the read table below, say where each one goes.
   from your available-skills context cannot be invoked: recommend it by name with the
   reason rather than stalling on it.
 - With no one at the keyboard to answer, keep going to the end of the directive.
-  Put a choice that would have stopped you through the decide skill and take its
+  Leave undone a step that The machine section says to ask before, put its question
+  in the card's notes, and go on with the rest. Put a
+  choice that would have stopped you through the decide skill and take its
   answer. Where the sources leave it unsettled, take your recommendation and record
   it as unsettled, the questions this section says to ask once included, since the
   direction to go on unattended answers them. Put a document that would have
