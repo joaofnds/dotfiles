@@ -1,6 +1,6 @@
 {
   "agentPushNotifEnabled": true,
-  "allowedMcpServers": [],
+  "allowedMcpServers": [{ "serverName": "t3-code" }],
   "attribution": {
     "commit": "",
     "pr": "",
