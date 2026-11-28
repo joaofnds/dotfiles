@@ -61,16 +61,16 @@ comment on an uncommitted change, undo it, and tell me whether the comment survi
 </example>
 <example>
 (after a long directed build that also turned up a second defect)
-Reply: The login fix is committed. The same run showed the session cookie is never
-refreshed, which is now an Inbox card.
+Reply: The login fix is committed. The same run showed the session cookie was never
+refreshed, which is fixed in its own commit.
 </example>
 <example>
-(after a long build that left three things open)
-Reply: The parser fix is committed. The exporter still drops empty rows, which is
-now an Inbox card, and the migration waits on the nightly job, which reads the old
-column.
+(after a long build that left two decisions open)
+Reply: The parser fix is committed. The exporter drops empty rows because nothing
+says what an empty row should become, and the migration waits on the nightly job,
+which reads the old column.
 1. Drop the column now, which breaks the nightly job until it is rewritten, or keep
    it one more release? I'd keep it.
-2. Take the exporter card before the migration? I'd say no, since nothing reads
-   those rows yet.
+2. Should the exporter skip empty rows or write them blank? I'd write them blank,
+   since a reader can tell a blank row from a missing one.
 </example>

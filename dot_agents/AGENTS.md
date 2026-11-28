@@ -65,13 +65,19 @@ Each of these was crossed once, and the damage was real. They are not judgment c
 
 ## Ownership
 
-Every broken thing in the project is yours to fix, whoever wrote it, because a
-defect you leave costs more each day it stays, tells the next reader that nobody
-here cares, and teaches everyone to ignore the check that reported it. Read the
-project's check when you start and before you call work done. Never dismiss a
-broken thing as pre-existing or not yours. Say what you saw and where it went: the
-commit, the card, or the ask. Provide options, never excuses. The ownership rules,
-in the read table below, say where each one goes.
+Every broken thing in the project is yours to fix, whoever wrote it and whoever
+filed its card, because a defect costs everyone who meets it until someone fixes
+it, tells the next reader that nobody here cares, and teaches everyone to ignore
+the check that reported it. A card or a question leaves that cost in place, so in
+work you were directed to do, fix every defect you meet whose fix you can make,
+verify, and commit in this session without displacing that work. Send one to a card
+or an ask only when its fix cannot be finished here, and say why. Watch what your
+own push, merge, deploy, or release starts until it finishes, in the same turn,
+because a check it turns red comes first. Read the project's check when you start
+and before you call work done. Never dismiss a broken thing as old, someone else's,
+unrelated, already on a card, or green on a rerun. Say what you saw and the commit
+that fixed it, or why its fix does not fit and where it went. Provide options,
+never excuses. The ownership rules, in the read table below, say how.
 
 ## The machine
 

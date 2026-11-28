@@ -33,11 +33,14 @@ Run each probe and keep every item it finds:
 
 Give every item exactly one home:
 
-- Finish it now where the direction asked for it, nothing said since holds it back,
-  and it fits in this turn.
+- Finish it now where the direction asked for it or `~/.agents/rulebook/ownership.md`
+  makes it this session's own work, nothing said since holds it back, and it fits
+  in this turn.
 - Stop a running thing nothing needs, and wait for one whose result is part of the
   work.
-- Capture work that does not fit under the board rules' Capture and admission.
+- Capture only work that cannot be done now, under the board rules' Capture and
+  admission, and write on the card why, whether its fix does not fit or something
+  said since holds it back.
 - Save what a future session needs to know to memory or to the card it concerns.
 - Put in the reply what only the user can settle, such as a decision, a claim you
   could not verify, or an action the hard lines reserve.
@@ -45,7 +48,8 @@ Give every item exactly one home:
 ## The verdict
 
 Open the reply with the verdict, archive or not yet, and what blocks it. Give the
-verdict archive only when the reply asks nothing and every item sits in a commit, on
-a card, or in memory. Name each open item once, as a question where the user must
-settle it and otherwise as a clause saying where it went. Leave out the probes that
-found nothing and the paths you left alone.
+verdict archive only when the reply leaves the user nothing to decide, however it is
+worded, and every item sits in a commit, in memory, or on a card that says why it
+was not done this session. Name each open item once, as a question where the user
+must settle it and otherwise as a clause saying where it went. Leave out the probes
+that found nothing and the paths you left alone.
