@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eu
+
+if [[ -n ${REX_BIN_DIR:-} && -x "$REX_BIN_DIR/rex" && ! "$REX_BIN_DIR/rex" -ef "$0" ]]; then
+  exec "$REX_BIN_DIR/rex" "$@"
+fi
+
+rex='/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex'
+if [[ ! -x "$rex" ]]; then
+  printf '%s\n' 'Install Rex.app in /Applications or put the Rex CLI on PATH.' >&2
+  exit 127
+fi
+
+exec "$rex" "$@"

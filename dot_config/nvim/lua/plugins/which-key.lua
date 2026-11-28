@@ -29,7 +29,7 @@ return {
 			{ "<leader>c", group = "code" },
 			{ "<leader>cl", group = "lsp" },
 			{ "<leader>t", group = "toggle" },
-			{ "<leader>x", group = "tmux" },
+			{ "<leader>x", group = "Rex runner" },
 
 			-- general
 			{ "Q", "<nop>", desc = "nop" },

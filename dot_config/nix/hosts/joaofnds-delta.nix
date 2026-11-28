@@ -7,7 +7,7 @@
   system.defaults.dock.persistent-apps = [
     "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
     "/Applications/Brave Browser.app"
-    "/Applications/Ghostty.app"
+    "/Applications/Rex.app"
     "/Applications/Zed.app"
     "/Applications/Trunk.app"
     "/Applications/Obsidian.app"

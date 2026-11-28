@@ -63,7 +63,7 @@ run "oversee watcher" bun test "$root/dot_agents/skills/oversee/tests/watch.test
 run "oversee thread reader" bun test "$root/dot_agents/skills/oversee/tests/threads.test.js"
 run "instruction frontmatter" bun test "$root/scripts/instruction-frontmatter.test.js"
 run "Codex role adapters" bun test "$root/scripts/codex-role-adapters.test.js"
-run "tmux claude switcher" bun test "$root/scripts/tmux-claude-switcher.test.js"
+run "Rex Claude switcher" bun test "$root/scripts/rex-claude-switcher.test.js"
 run "jsonsort" bun test "$root/scripts/jsonsort.test.js"
 run "cleandisk" bun test "$root/scripts/cleandisk.test.js"
 run "compaction-judge mod manifest" validate_mod .agents/mods/compaction-judge

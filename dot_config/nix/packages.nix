@@ -32,7 +32,6 @@
     pkgs.sd
     pkgs.sqlite
     pkgs.starship
-    pkgs.tmux
     pkgs.tokei
     pkgs.tree
     pkgs.tree-sitter

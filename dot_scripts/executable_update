@@ -1,12 +1,5 @@
 #!/usr/bin/env zsh
-
-channels=()
-
-cleanup() {
-  tmux set-hook -uw after-split-window
-  tmux set-hook -uw pane-exited
-}
-trap cleanup EXIT INT TERM
+set -o pipefail
 
 needs() {
   local tool
@@ -15,28 +8,49 @@ needs() {
   done
 }
 
-pane() {
-  local channel="update_${#channels}_$$"
-  channels+=("$channel")
-  tmux split-window -v -d zsh -c "$1; tmux wait-for -S $channel"
-}
+panes=()
+needs doom && panes+=('doom upgrade --force && doom sync --gc')
+needs mise && panes+=('mise upgrade && mise prune --yes')
+needs nix chezmoi && panes+=('cd ~/.config/nix && nix flake update && chezmoi add ~/.config/nix/flake.lock')
+needs nvim && panes+=('nvim -c "lua require(\"lazy\").update({ wait = true })" -c "qa"')
+needs nvim && panes+=('nvim -c "autocmd User MasonUpdateAllComplete quitall" -c "MasonUpdateAll"')
+needs backrest && panes+=('backrest backlogs backup')
 
-tmux set-hook -w after-split-window 'select-layout even-vertical'
-tmux set-hook -w pane-exited 'select-layout even-vertical'
+[[ -n $REX_BLOCK ]] || { print -u2 "update: run this inside a Rex terminal"; exit 1; }
 
-needs doom && pane 'doom upgrade --force; doom sync --gc'
-needs mise && pane 'mise upgrade; mise prune --yes'
-needs nix chezmoi && pane 'cd ~/.config/nix; nix flake update; chezmoi add ~/.config/nix/flake.lock'
-needs nvim && pane 'nvim -c "lua require(\"lazy\").update({ wait = true })" -c "qa"'
-needs nvim && pane 'nvim -c "autocmd User MasonUpdateAllComplete quitall" -c "MasonUpdateAll"'
-needs backrest && pane 'backrest backlogs backup'
+rex=${commands[rex]:-$REX_BIN_DIR/rex}
+blocks=()
+anchor=$REX_BLOCK
+result=0
+for (( i = 1; i <= $#panes; i++ )); do
+  # Rex has no even layout, so each split gives the new block all but one share of the
+  # space left, which leaves every row the same height.
+  remaining=$(( $#panes - i + 1 ))
+  if ! anchor=$("$rex" split -b "$anchor" --split=below --focus=false --interactive --keep-open \
+    --ratio $(( 100 * remaining / (remaining + 1) )) --json \
+    -- zsh -c "${panes[i]}" | jq -er '.block_ids[0] | strings | select(length > 0)'); then
+    print -u2 "update: could not start ${panes[i]}"
+    result=1
+    break
+  fi
+  blocks+=("$anchor")
+done
 
 if needs brew; then
-  needs git && git -C "$(brew --repository joaofnds/tap)" pull
-  brew upgrade --yes
-  brew cleanup
+  if needs git; then
+    (tap=$(brew --repository joaofnds/tap) && [[ -n $tap ]] && git -C "$tap" pull) || result=1
+  fi
+  brew upgrade --yes || result=1
+  brew cleanup || result=1
 fi
 
-for channel in $channels; do
-  tmux wait-for "$channel"
+for (( i = 1; i <= $#blocks; i++ )); do
+  block=${blocks[i]}
+  if "$rex" wait "$block"; then
+    "$rex" block close "$block" || result=1
+  else
+    print -u2 "update: ${panes[i]} failed in $block"
+    result=1
+  fi
 done
+exit "$result"

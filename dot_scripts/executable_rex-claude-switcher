@@ -1,0 +1,316 @@
+#!/usr/bin/env bun
+
+import { $ } from "bun";
+import { glob, readdir, stat } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
+import { join } from "node:path";
+
+const STYLE = {
+  reset: "\x1b[0m",
+  waiting: "\x1b[35m",
+  busy: "\x1b[33m",
+  idle: "\x1b[2m",
+  origin: "\x1b[32m",
+  session: "\x1b[36m",
+  age: "\x1b[2m",
+};
+
+function paint(role, text) {
+  return `${STYLE[role]}${text}${STYLE.reset}`;
+}
+
+// Filled against hollow against half, so the three states still read apart in grayscale.
+const STATE_MARKS = {
+  waiting: paint("waiting", "◐"),
+  busy: paint("busy", "●"),
+  idle: paint("idle", "○"),
+};
+
+// A waiting agent is blocked on you, so it sorts above everything; a busy one needs nothing
+// and sinks. An unrecognised status sits between the two rather than claiming either end.
+const RANKS = { waiting: 0, idle: 1, busy: 3 };
+const UNRANKED = 2;
+
+async function claudeForeground(block, session) {
+  const process = await $`rex block call process -b ${block} -s ${session}`.quiet().json().catch(() => null);
+  const foreground = process?.foreground;
+  if (foreground?.name === "claude" || [foreground?.argv0, foreground?.invoked_path].some(
+    (path) => path?.split("/").at(-1) === "claude",
+  )) {
+    return { pid: foreground.pid, cwd: foreground.cwd ?? process.child?.cwd ?? "" };
+  }
+}
+
+async function claudePanes() {
+  const { sessions } = await $`rex ls --json`.json();
+
+  const panes = await Promise.all((sessions ?? []).map(async ({ session_id, label }) => {
+    const { blocks } = await $`rex block ls -s ${session_id} --json`.quiet().json().catch(() => ({}));
+    return Promise.all((blocks ?? []).map(async (block, index) => {
+      if (block.creator_name !== "com.superlogical.terminal" || block.placement !== "placed") return;
+
+      const id = block.block_id;
+      const foreground = await claudeForeground(id, session_id);
+      if (!foreground) return;
+
+      const { title = "" } = await $`rex block call title -b ${id} -s ${session_id}`
+        .quiet().json().catch(() => ({}));
+      return {
+        id, index, title, hostId: block.host_id, session: label || session_id, sessionId: session_id,
+        window: block.window_id, ...foreground,
+      };
+    }));
+  }));
+
+  return panes.flat().filter(Boolean);
+}
+
+async function localHostId() {
+  const command = Bun.spawn(["rex", "whoami", "--json"], { stdout: "pipe", stderr: "ignore" });
+  const identity = await new Response(command.stdout).json().catch(() => ({}));
+
+  if (await command.exited === 0 && identity.principal?.transport === "unix" &&
+      identity.principal.pid === command.pid) {
+    return identity.host_id;
+  }
+}
+
+// Each CLAUDE_CONFIG_DIR keeps its own agent list, so a session started under one store is
+// invisible to the others. Verified: the runsmith pane only appears under ~/.claude-runsmith.
+async function configStores() {
+  const home = homedir();
+  const names = await readdir(home);
+  const stores = [];
+
+  for (const name of names.filter((n) => n.startsWith(".claude"))) {
+    const dir = join(home, name);
+    const projects = await stat(join(dir, "projects")).catch(() => null);
+    if (projects?.isDirectory()) stores.push(dir);
+  }
+
+  return stores;
+}
+
+// A controlling terminal can be shared by a foreground and a background agent.
+async function agentsByForegroundPid() {
+  const stores = await configStores();
+
+  const [lists, processes] = await Promise.all([
+    Promise.all(
+      stores.map((dir) =>
+        $`claude agents --json`
+          .env({ ...process.env, CLAUDE_CONFIG_DIR: dir })
+          .nothrow()
+          .text()
+          .then((raw) => ({ dir, raw })),
+      ),
+    ),
+    $`ps -axo pid=,tty=`.nothrow().text(),
+  ]);
+
+  const ttys = new Map();
+  for (const line of processes.split("\n")) {
+    const match = line.trim().match(/^(\d+)\s+(\S+)$/);
+    if (match && match[2] !== "??") ttys.set(Number(match[1]), `/dev/${match[2]}`);
+  }
+
+  const byPid = new Map();
+  const uniqueByTty = new Map();
+  for (const { dir, raw } of lists) {
+    let agents = [];
+    try {
+      agents = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+
+    for (const agent of agents) {
+      const tty = ttys.get(agent.pid);
+      if (!tty || byPid.has(agent.pid)) continue;
+
+      const match = { status: agent.status, pid: agent.pid, store: dir, id: agent.sessionId };
+      byPid.set(agent.pid, match);
+      uniqueByTty.set(tty, uniqueByTty.has(tty) ? undefined : match);
+    }
+  }
+
+  return new Map([...ttys].map(([pid, tty]) => [pid, byPid.get(pid) ?? uniqueByTty.get(tty)]));
+}
+
+async function stopAgent(blockId, sessionId, pid, agentId) {
+  if (!pid || !agentId) return;
+
+  const hostId = await localHostId();
+  const { block } = await $`rex block inspect -s ${sessionId} ${blockId} --json`.quiet().json();
+  if (!hostId || block.host_id !== hostId || block.placement !== "placed") return;
+
+  const foreground = await claudeForeground(blockId, sessionId);
+  if (!foreground) return;
+
+  const agent = (await agentsByForegroundPid()).get(foreground.pid);
+  if (agent?.id === agentId && Number.isSafeInteger(agent.pid) && agent.pid > 0 && String(agent.pid) === pid) {
+    process.kill(agent.pid);
+  }
+}
+
+// claude agents --json carries a start time but never a last-activity one, so the transcript's
+// mtime stands in for it. The path encodes the cwd in a scheme this would otherwise have to
+// reproduce, so the session id is matched by glob instead. An absent file leaves the age unknown.
+async function lastActivity(agent) {
+  if (!agent?.id) return null;
+
+  const projects = join(agent.store, "projects");
+  for await (const match of glob(`*/${agent.id}.jsonl`, { cwd: projects })) {
+    const info = await stat(join(projects, match)).catch(() => null);
+    if (info) return info.mtimeMs;
+  }
+
+  return null;
+}
+
+// Minutes up to the hour, then hours: two characters carry the only question the column
+// answers, which is whether this agent has been sitting there long enough to look at. Each
+// unit truncates, so the figure is time definitely elapsed rather than time rounded up to.
+function formatAge(mtime, now) {
+  if (mtime === null) return "-";
+
+  const minutes = Math.max(0, Math.floor((now - mtime) / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+}
+
+// Three values are known, waiting, idle and busy. Anything else renders as its own word rather
+// than collapsing into a symbol that would hide it.
+function stateMark(status) {
+  if (!status) return " ";
+  return STATE_MARKS[status] ?? status;
+}
+
+function abbreviate(cwd) {
+  const home = process.env.HOME;
+  return home && (cwd === home || cwd.startsWith(`${home}/`)) ? `~${cwd.slice(home.length)}` : cwd;
+}
+
+function label(pane) {
+  const title = pane.title.replace(/^[^\p{L}\p{N}]+\s+/u, "").trim();
+  const usable = title.length > 0 && title !== "Claude Code" && pane.title !== hostname();
+
+  return usable ? title : abbreviate(pane.cwd);
+}
+
+function pickerText(text) {
+  return String(text).replace(/[\x00-\x1f\x7f-\x9f]/g, " ");
+}
+
+async function renderPreview(paneId, sessionId) {
+  const height = Math.max(1, (Number(process.env.FZF_PREVIEW_LINES) || 40) - 1);
+  const captured = await $`rex capture -s ${sessionId} -b ${paneId} --format vt --trim | tail -n ${height}`.quiet().text();
+  process.stdout.write(captured);
+}
+
+async function pickPane(rows, origin) {
+  const picker = Bun.spawn([
+    "fzf", "--with-shell", "/bin/sh -c", "--ansi", "--reverse", "--delimiter", "\t", "--with-nth", "2",
+    "--header", rows.length ? "enter: jump · ctrl-x: kill" : "No Claude sessions",
+    "--preview", '"$REX_CLAUDE_BUN" "$REX_CLAUDE_SWITCHER" --preview {1} {4}',
+    "--preview-window", "right:65%",
+    "--bind", 'ctrl-x:execute-silent("$REX_CLAUDE_BUN" "$REX_CLAUDE_SWITCHER" --stop {1} {4} {3} {6})+reload(sleep 0.3; "$REX_CLAUDE_BUN" "$REX_CLAUDE_SWITCHER" --rows "$REX_CLAUDE_ORIGIN")',
+  ], {
+    env: {
+      ...process.env, REX_CLAUDE_BUN: process.execPath,
+      REX_CLAUDE_SWITCHER: Bun.main, REX_CLAUDE_ORIGIN: origin,
+    },
+    stdin: Buffer.from(rows.length ? `${rows.join("\n")}\n` : ""),
+    stderr: "inherit",
+    stdout: "pipe",
+  });
+
+  const output = await new Response(picker.stdout).text();
+  if (await picker.exited !== 0 || !output) return;
+
+  const [block, , , session, window] = output.trimEnd().split("\t");
+  return { block, session, window };
+}
+
+async function focus({ block, session, window }, client) {
+  await $`rex focus -s ${session} ${block}`.quiet();
+
+  const args = JSON.stringify({ session_id: session, window_id: window });
+  const clientFlag = client ? ["-C", client] : [];
+  await $`rex ${clientFlag} do session.select --args ${args}`.quiet();
+}
+
+// Rank first so whatever is blocked on you floats up, then age ascending so the one that just
+// went quiet leads its group. Session and pane order only break a tie the clock left.
+function compareRows(a, b) {
+  return (
+    a.rank - b.rank ||
+    a.age - b.age ||
+    a.pane.session.localeCompare(b.pane.session) ||
+    a.pane.index - b.pane.index
+  );
+}
+
+async function buildRows(origin) {
+  const panes = await claudePanes();
+  if (panes.length === 0) return [];
+
+  const hostId = await localHostId();
+  const agents = hostId ? await agentsByForegroundPid() : new Map();
+  const paneAgent = (pane) => pane.hostId === hostId && hostId ? agents.get(pane.pid) : undefined;
+  const now = Date.now();
+  const mtimes = await Promise.all(panes.map((pane) => lastActivity(paneAgent(pane))));
+
+  const entries = panes.map((pane, position) => {
+    const agent = paneAgent(pane);
+    const mtime = mtimes[position];
+
+    return {
+      pane,
+      agent,
+      mtime,
+      rank: RANKS[agent?.status] ?? UNRANKED,
+      age: mtime === null ? Number.POSITIVE_INFINITY : now - mtime,
+    };
+  });
+
+  entries.sort(compareRows);
+
+  const sessionWidth = Math.max(...entries.map((entry) => entry.pane.session.length));
+  const ages = entries.map((entry) => formatAge(entry.mtime, now));
+  const ageWidth = Math.max(...ages.map((age) => age.length));
+
+  return entries.map((entry, position) => {
+    const marker = entry.pane.id === origin ? `${paint("origin", "*")} ` : "  ";
+    const state = stateMark(entry.agent?.status);
+    const session = paint("session", pickerText(entry.pane.session).padEnd(sessionWidth));
+    const age = paint("age", ages[position].padStart(ageWidth));
+    const pid = Number.isSafeInteger(entry.agent?.pid) && entry.agent.pid > 0 ? entry.agent.pid : "";
+    const display = `${marker}${state} ${age}  ${session}  ${pickerText(label(entry.pane))}`;
+
+    return `${entry.pane.id}\t${display}\t${pid}\t${entry.pane.sessionId}\t${entry.pane.window}\t${pickerText(entry.agent?.id ?? "")}`;
+  });
+}
+
+const [first, second, third, fourth, fifth] = process.argv.slice(2);
+
+try {
+  if (first === "--preview") {
+    await renderPreview(second, third);
+  } else if (first === "--stop") {
+    await stopAgent(second, third, fourth, fifth);
+  } else if (first === "--rows") {
+    const rows = await buildRows(second ?? "");
+    if (rows.length > 0) console.log(rows.join("\n"));
+  } else {
+    const origin = first ?? process.env.REX_BLOCK ?? "";
+    const rows = await buildRows(origin);
+    const picked = await pickPane(rows, origin);
+    if (picked) await focus(picked, second);
+  }
+} catch (error) {
+  console.error(error.stderr?.toString().trim() || error.message);
+  process.exitCode = 1;
+}

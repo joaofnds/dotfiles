@@ -6,8 +6,6 @@ alias wakedesk='wakeonlan -i $HOME_IP -p 7 $DESK_MAC'
 
 alias n='nvim'
 alias y='yazi'
-alias t='tmux'
-alias tatt='tmux attach -t "$(tmux list-sessions -F "#S" | fzf -1 --preview "tmux capture-pane -e -p -t {}" --preview-window right:70%)"'
 alias cm='chezmoi'
 alias rgfi='rg -Fi'
 alias pingcc='claude --print --safe-mode --no-session-persistence --model haiku --system-prompt "Reply exactly: OK" --tools "" <<<"ok"'

@@ -15,7 +15,6 @@
       "font-computer-modern"
       "font-iosevka-aile"
       "font-iosevka-ss08"
-      "ghostty"
       "joaofnds/tap/trunk"
       "mongodb-compass"
       "obsidian"
