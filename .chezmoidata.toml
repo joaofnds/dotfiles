@@ -18,7 +18,7 @@ ignore = []
 
 [hosts.joaofnds-delta]
 email = "joaofnds@joaofnds.com"
-groups = ["openlogi"]
+groups = ["openlogi", "livefire", "runsmith"]
 ignore = []
 
 [hosts.joaofnds-uscca]
