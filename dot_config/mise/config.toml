@@ -1,4 +1,5 @@
 [settings]
+activate_shims = false
 env_shell_expand = true
 
 [tools]

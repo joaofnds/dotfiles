@@ -22,6 +22,13 @@ zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}
 [ -f $HOME/.private.env ] && source $HOME/.private.env
 [ -f $HOME/.personal.env ] && source $HOME/.personal.env
 [ -x "$(command -v fzf)" ] && source <(fzf --zsh)
-[ -x "$(command -v mise)" ] && source <(mise activate zsh)
 [ -x "$(command -v zoxide)" ] && eval "$(zoxide init zsh)"
 [ -x "$(command -v starship)" ] && eval "$(starship init zsh)"
+
+if [ -x "$(command -v mise)" ]; then
+  if [ -n "$CLAUDECODE" ] || [ -n "$CODEX_THREAD_ID" ] || [ -n "$ANTIGRAVITY_CONVERSATION_ID" ]; then
+    source <(mise activate zsh --shims)
+  else
+    source <(mise activate zsh)
+  fi
+fi
