@@ -22,6 +22,7 @@
           nix.enable = false;
           nix.settings.experimental-features = "nix-command flakes";
           programs.zsh.enable = true;
+          programs.zsh.enableGlobalCompInit = false;
           security.pam.services.sudo_local.touchIdAuth = true;
           security.pam.services.sudo_local.reattach = true;
           system.configurationRevision = self.rev or self.dirtyRev or null;
