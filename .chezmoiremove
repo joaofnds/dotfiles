@@ -281,6 +281,10 @@
 .config/homebrew/Brewfile.minimal
 .config/i3/config
 .config/lf/lfrc
+.config/mise/default-packages/go
+.config/mise/default-packages/node
+.config/mise/default-packages/python
+.config/mise/default-packages/ruby
 .config/mise/default-packages/rust
 .config/nvim/Rakefile
 .config/nvim/fnl/config/align.fnl

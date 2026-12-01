@@ -1,8 +1,0 @@
-numpy
-scipy
-matplotlib
-pandas
-black
-pyright
-pylint
-poetry

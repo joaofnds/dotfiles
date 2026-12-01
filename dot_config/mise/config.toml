@@ -1,12 +1,6 @@
 [settings]
 env_shell_expand = true
 
-[env]
-MISE_GO_DEFAULT_PACKAGES_FILE = "$HOME/.config/mise/default-packages/go"
-MISE_NODE_DEFAULT_PACKAGES_FILE = "$HOME/.config/mise/default-packages/node"
-MISE_PYTHON_DEFAULT_PACKAGES_FILE = "$HOME/.config/mise/default-packages/python"
-MISE_RUBY_DEFAULT_PACKAGES_FILE = "$HOME/.config/mise/default-packages/ruby"
-
 [tools]
 babashka = "latest"
 bun = "latest"
@@ -34,6 +28,24 @@ zig = "latest"
 "npm:depcheck" = "latest"
 "npm:npm-check-updates" = "latest"
 "npm:zx" = "latest"
+
+"npm:dockerfile-language-server-nodejs" = "latest"
+"aqua:oxc-project/oxc/oxfmt" = "latest"
+"npm:prettier" = "latest"
+"npm:pyright" = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
+"npm:yaml-language-server" = "latest"
+
+"go:github.com/onsi/ginkgo/v2/ginkgo" = "latest"
+"go:golang.org/x/tools/gopls" = "latest"
+
+"pypi:black" = "latest"
+"pypi:poetry" = "latest"
+"pypi:pylint" = "latest"
+
+"gem:rubocop" = "latest"
+"gem:solargraph" = "latest"
 
 "npm:agent-browser" = "latest"
 "npm:agent-desktop" = "latest"
