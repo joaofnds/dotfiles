@@ -43,7 +43,7 @@ production code. Make the *simplest* change to green, then refactor with the tes
 safety net. Only then choose the next scenario. Pick the green tactic by confidence:
 - **Fake it**: return a literal. The next test forces generalization.
 - **Triangulate**: a second test with different inputs forces the real abstraction.
-- **Obvious implementation**: when the answer is clear, just write it. A test whose shape you already know is ritual, not feedback.
+- **Obvious implementation**: when the answer is clear, write it straight after the failing test, with no fake and no second test to force it.
 
 **F.I.R.S.T.** (Martin, *Clean Code*).
 - **Fast**: milliseconds for unit, sub-second for integration. Slow tests stop getting run.

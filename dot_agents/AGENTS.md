@@ -169,8 +169,8 @@ when you save one to memory, save how to re-check it.
 
 ## How the work is done
 
-`~/.agents/rulebook/engineering.md` is how a problem is understood, a
-solution designed, code written, and work evaluated here. It binds every task that
+`~/.agents/rulebook/engineering.md`, the judgment file, is how a problem is
+understood, a solution designed, code written, and work evaluated here. It binds every task that
 does engineering work, and the task's subject does not decide that. A task that
 changes a pipeline, a configuration, a document, an instruction file, or nothing
 but a decision reads it the same as one that changes code. A task that only reads

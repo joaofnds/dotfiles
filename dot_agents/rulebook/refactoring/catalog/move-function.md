@@ -61,6 +61,6 @@ function loyaltyDiscountFor(customer) {
   interrogation into behavior offered by the role.
 - `core.md`: put domain behavior with the model it governs; Move Function
   is the mechanical step that enforces it.
-- `engineering.md`: dependencies point inward: verify the move does not
+- `core.md`: dependencies point inward: verify the move does not
   make a domain module import an adapter. A move that fixes envy but reverses an arrow
   is a worse trade.

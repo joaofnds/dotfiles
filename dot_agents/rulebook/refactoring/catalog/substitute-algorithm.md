@@ -64,8 +64,8 @@ function firstMatch(people, wanted) {
 
 ## House-rule interactions
 
-- `engineering.md`: never program by coincidence: substituting an
-  algorithm you haven't fully understood is that rule's named time bomb.
-- `engineering.md`: prefer removing the cause over compensating: where
+- `engineering.md`: never program by coincidence: understand the algorithm
+  you replace before you substitute it.
+- `engineering.md`: a good change narrows the space of future bugs: where
   incremental cleanups would each compensate for the algorithm's shape, substitution
   removes the shape.

@@ -32,10 +32,9 @@ log are all yours from the moment you see them.
   done.
 - A rerun that passes shows the failure is intermittent, which is a defect of its
   own to fix or capture like any other.
-- Leave what you touch better than you found it, with the tidying in its own commit
-  apart from the change. A shortcut you take gets a card naming what it defers and
-  why, because debt with no owner is never repaid. A TODO you leave in the code
-  gets the same card or gets fixed.
+- A shortcut you take gets a card naming what it defers and why, because debt
+  with no owner is never repaid. A TODO you leave in the code gets the same card
+  or gets fixed.
 - A card nobody picked, a review nobody read, and a question parked for days cost
   more the longer they wait, and the wait is yours to name. Name each one you meet
   in the reply, with how long it has waited.

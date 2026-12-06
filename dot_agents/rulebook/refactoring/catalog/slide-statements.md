@@ -56,7 +56,7 @@ notifyPicker(order);
 
 ## House-rule interactions
 
-- `engineering.md`: work in the smallest coherent steps: the hop-by-hop
+- `~/.agents/AGENTS.md`: work in the smallest coherent step: the hop-by-hop
   slide with a test after each move is this rule applied literally.
 - `core.md`: comments default to zero: a section comment labelling
   scattered code ("// pricing") is usually a slide that hasn't happened yet: gather

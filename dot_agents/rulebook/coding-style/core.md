@@ -1,17 +1,14 @@
 # Coding Style & Architecture Manifesto
 
-Cross-language coding style. Language-specific preferences live beside this file, `typescript.md` and `go.md` today. A project whose language has no file here reads this one alone. Testing rules live in `testing/00-index.md`. When a principle's background matters, query the wiki: see `using-the-wiki.md`.
+When a principle's background matters, query the wiki through `using-the-wiki.md`.
 
-**On conflict, the more specific rule governs.** Among the files here: the language file wins over
-this one, which wins over `engineering.md`, which wins over `coupling.md`, and
-`coupling.md` states its own half ("`core.md` wins"). On anything about tests,
-`testing/00-index.md` and its modules win over all four, including `coupling.md`'s test-shaped
-symptoms. The repo's own `AGENTS.md` / `CLAUDE.md` wins over every file here, tests included.
-Say which rule you set aside and why: resolving a conflict silently is the defect, not having one. **The
-rule you claim outranks it must be quoted from a file you opened this session.** A precedence claim citing
-a document you did not read is a fabricated authority, and it is worse than the silent resolution it
-replaces: the record now says the conflict was settled when it was not. When no file states the winner,
-say so and ask: do not infer a ladder.
+**On conflict, the more specific rule governs.** Among the files here, the language file wins
+over this one, which wins over `engineering.md`, which wins over `coupling.md`. On anything about
+tests, `testing/00-index.md` and its modules win over all four, including `coupling.md`'s
+test-shaped symptoms. The repository's own `AGENTS.md` or `CLAUDE.md` wins over every file here,
+tests included. Say which rule you set aside and why, and quote the rule that outranks it from a
+file you opened this session, since a precedence claim from a file you did not read settles
+nothing. When no file states the winner, say so and ask, and never infer an order.
 
 Apply these patterns in proportion to demonstrated domain and integration complexity.
 Preserve established project structure, dependencies, and idioms unless they conflict
@@ -51,12 +48,10 @@ ports, mappers, DI, or messaging solely to satisfy this document.
 - **Comments default to zero.** The test is *not* "is this a *why* or a *what*": a *why* comment is usually still noise. The test is: **will this code be misread or silently broken without it?** Before writing any `//`, exhaust three moves: (1) a clearer name, (2) a smaller/extracted function, (3) move the rationale to the design record (README / ADR / PRD). A comment survives only when all three fail *and* the code reads as removable-but-isn't: then it states the consequence of removal, nothing else. When unsure, omit; assume the reader wants no comment. **Never comment to explain your edit.** A note about what the code replaced or why you chose it is about the change, not the code. It goes in the commit message, which is where the reader looks for it. This applies to every file you touch, not just source: config, data, and YAML frontmatter get no explanatory comment either, and before typing one, confirm the format even has comments: JSON does not. *(See: code-comments)*
 - **Move understanding from your head into the code.** Renaming and extracting are how the persistence happens: your head is volatile storage. *(See: refactoring-fowler-2018)*
 - **Never the `Impl` suffix.** `FooImpl` is forbidden: a non-name that says nothing. Name a class for what it *is*: the technology, strategy, or source (`SlackNotifier`, `OtelProbe`, `PostgresUserRepository`). If the only thing distinguishing the class from its interface is "the implementation," you haven't yet understood what makes it distinct.
-- **Surgical execution.** Only touch what is directly relevant to the user's intent. Do not "fix" adjacent code, refactor for aesthetic reasons, or leave dead imports behind from your changes.
-- **An exception is a design decision.** A suppression, ignore rule, lint or file exclusion, shim, or any other special case needed to get past a tool mid-change routes to `engineering.md` §5: not a judgment call to make inline.
-- **Goal-driven TDD.** Tests are written *before* the implementation. Red → simplest green → refactor. Beck's three green-step tactics: **fake it** (return a literal, let the next test force generalization), **triangulate** (a second test forces the abstraction), **obvious implementation** (just write it when the answer is clear), picked by confidence. *(See: canon-tdd, growing-object-oriented-software-guided-by-tests, test-driven-development)*
+- **Test first.** Write the failing test before the implementation, then follow the loop in `testing/00-index.md` under Foundational vocabulary.
+- **Surgical execution.** Keep the task's commit to what the task needs. Fix a defect you meet in adjacent code under `~/.agents/rulebook/ownership.md`, in its own commit. Never refactor for looks, and remove the imports your change orphaned.
 - **Leverage the type system.** Use it to its fullest. Avoid escape hatches that bypass compile-time checks: which token is an escape hatch is per-language, so take the list from the language file rather than assuming it transfers. Don't sniff fields on opaque values to guess the type: that is a runtime cast in disguise. Use real classes with `instanceof` (or the language's equivalent), or parse with a schema validator at the boundary. If the compiler is unhappy, the upstream type is wrong: fix it there.
 - **Don't defend against your own code.** When you control both the producer and the consumer of a contract, enforce it at the type/schema level: don't add fallback branches that "handle the case where X is missing" when *you* decide whether X is provided. Iterative design leaves these branches behind ("schema is optional for now"); they become the silent path where bugs hide as the code evolves around them. Make the contract mandatory and delete the fallback.
-- **Changing a shared contract routes to `engineering.md` §4.** Schema, API response, event payload, queue message: the deploy-compatibility constraint lives there, and it applies whether or not the task was framed as design.
 
 ## 2. Architectural Principles & Layering
 
@@ -137,10 +132,7 @@ dependency *cycle* it produces is still reportable.
   site a label: a parameter object, or a distinct type per role. Dependencies with unique types
   (a DB handle, a logger) stay positional, and so do generic helpers whose order is the
   convention (`clamp(v, lo, hi)`, `divCeil(n, d)`).
-- **YAGNI and orthogonality.** Design for the current need, not the hypothetical future. Speculative generality is a code smell. Treat scattered edits for one logical change as a coupling signal, not an automatic defect. *(See: separation-of-concerns)*
 
-## 4. Testing
+## 4. Generated files
 
-Testing rules live in `testing/00-index.md`. Read it for any task that touches tests: it gates routing into `01-architecture-and-harness.md`, `02-mocking-roles.md`, and `03-test-aesthetics.md`, and holds the pre-commit checklist.
-
-One reminder relevant outside test files: treat any auto-generated files (Swagger clients, DB schema types, GraphQL codegen, mock files) as strictly read-only. Never modify them manually: re-run the generator.
+Treat generated files (Swagger clients, DB schema types, GraphQL codegen, mock files) as read-only. Never edit one by hand. Re-run its generator.

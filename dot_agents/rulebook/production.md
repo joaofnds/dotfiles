@@ -31,9 +31,7 @@ apply to every task.
 - **Set the reliability target by what the business tolerates, and run the service
   to it, never above it.** The failures the target allows are the error budget,
   spent on releases and experiments. Reliability above the target leaves that
-  budget unspent, and callers come to depend on what nobody promised. The velocity
-  decision the budget governs is in `engineering.md` under Making It Work
-  in Production. *(See: service-level-objectives, embracing-risk)*
+  budget unspent, and callers come to depend on what nobody promised. *(See: service-level-objectives, embracing-risk)*
 - **Page on symptoms, through the four golden signals.** *(See: monitoring-sre)*
 - **Stabilize first, then root-cause.** *(See: emergency-response,
   effective-troubleshooting)*

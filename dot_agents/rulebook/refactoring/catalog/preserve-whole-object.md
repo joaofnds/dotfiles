@@ -53,7 +53,7 @@ if (!plan.withinRange(room.tempRange)) alerts.push("range violation");
 
 ## House-rule interactions
 
-- `engineering.md`: dependencies point inward: the whole-object form is
+- `core.md`: dependencies point inward: the whole-object form is
   right between domain neighbors and wrong when it hands a domain type to
   infrastructure or a generic helper: check the arrow before applying.
 - `core.md`: generic utilities carve-out: `clamp`-style helpers take

@@ -69,7 +69,7 @@ var (
 ## 5. Generics
 
 - **Introduce a type parameter only when the change lands two concrete instantiations.** One
-  instantiation is speculative generality (`core.md` §3).
+  instantiation is speculative generality (`engineering.md` under Designing the Solution).
 - **Constrain to the smallest set that compiles.** `any` only when the function never inspects
   the value.
 - **An interface dispatches; a generic specializes.** Behavior that differs per type is an
