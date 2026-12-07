@@ -55,6 +55,8 @@ run "Claude Desktop launcher" bun test "$root/scripts/test-cdl.test.js"
 run "corpus reference resolver" bun test "$root/scripts/corpus-refs.test.js"
 run "corpus cross-references" "$root/scripts/check-corpus-refs.js"
 run "corpus orphans" "$root/scripts/check-corpus-orphans.sh"
+run "dash finder" bun test "$root/scripts/dashes.test.js"
+run "instruction dashes" "$root/scripts/check-dashes.js"
 run "visual-diff image diff" bash \
   "$root/dot_agents/skills/visual-diff/tests/image_diff_test.sh"
 run "instruction evidence handoff" python3 \
