@@ -193,7 +193,7 @@ This mirrors how the reader thinks about the method: "what does it do, and then 
 Prefer values local to the test: the reader sees setup beside the behavior, and parallel
 tests cannot share accidental mutable state. Use describe-scoped variables and hooks only
 for genuinely shared setup; reset mutable shared state before every test. The hook shape is
-`01-architecture-and-harness.md` §1 and §5.
+`01-architecture-and-harness.md` §Hexagonal testing boundary, and `01-architecture-and-harness.md` §The Test Harness.
 
 Immutable fixtures shared by several tests may live as `const` declarations at the top
 of the describe.
@@ -256,7 +256,7 @@ to justify like any other. *(See: property-based-testing)*
 
 ## 5. Assertions
 
-How to write the assertion itself, once you have decided what to verify (§1) and which style to verify in (`02-mocking-roles.md` §2).
+How to write the assertion itself, once you have decided what to verify (under Tests describe observable behavior) and which style to verify in (`02-mocking-roles.md` §Three styles of verification).
 
 ### 5.1 Prefer structural equality; escape to containment for volatile fields
 
@@ -309,7 +309,7 @@ When a test exercises the subject through a transport, HTTP, a queue, a message 
 2. **Observable state.** The world has changed as expected: read back through the Driver or an owned public query port appropriate to the test layer.
 3. **Captured side-effects.** Outbound calls the Fake recorded (`http.requests[]`, `emails.sent[]`, `queue.enqueued[]`).
 
-Protocol shape first, because if the status is wrong the rest of the response is unreliable to read. State second, because the persisted record of truth is more authoritative than any captured interaction. Side-effects last, because they are the weakest form of verification (`02-mocking-roles.md` §2).
+Protocol shape first, because if the status is wrong the rest of the response is unreliable to read. State second, because the persisted record of truth is more authoritative than any captured interaction. Side-effects last, because they are the weakest form of verification (`02-mocking-roles.md` §Three styles of verification).
 
 ```
 test "creates the user":
@@ -383,12 +383,12 @@ code or let known-wrong behavior become the permanent contract.
 ## 9. Smells that show up at this layer
 
 - **Obscure Test**: the reader can't see what's being tested through the setup noise. Fix: push setup into the harness, Builders, or a DSL helper.
-- **Eager Test**: one test verifies multiple unrelated behaviors. Fix: split (§4.3).
-- **Fragile Test**: breaks under unrelated refactoring. Fix: move assertions to observable behavior (§1).
+- **Eager Test**: one test verifies multiple unrelated behaviors. Fix: split (under One behavior per test).
+- **Fragile Test**: breaks under unrelated refactoring. Fix: move assertions to observable behavior (under Tests describe observable behavior).
 - **Assertion Roulette**: many unlabeled assertions in one test; failure message can't tell you which fired. Fix: split, or extract a named custom assertion.
 - **Hard-Coded Test Data**: magic IDs, timestamps, names scattered through the body. Fix: named constants, or a Builder.
 - **Free Ride**: piggy-backing a new assertion onto an existing test "because the state is already there." Fix: a new behavior is a new test, even if setup repeats. Duplication of intent beats conflation of cases.
-- **Conditional Test Logic**: `if`/`switch`/`try`/`catch`, or a `for` over listed rows, in the test body. Fix: split or parameterize (§4.6).
+- **Conditional Test Logic**: `if`/`switch`/`try`/`catch`, or a `for` over listed rows, in the test body. Fix: split or parameterize (under No conditional logic in the test body).
 - **Trivial Test**: asserts a language-level assignment with negligible regression value. Delete it unless the accessor performs behavior or protects a known regression.
 - **Test Code Duplication**: the same setup or assertion knowledge repeated across tests, so one change to the subject means editing many of them. Fix: extract a Builder, a fixture, or a named custom assertion. This is the name to cite when duplication in test files fits no other smell.
 - **`should` in every test name.** Fix: remove the `should`. The name is a clause describing what the system does, not a wish.

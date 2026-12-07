@@ -8,7 +8,7 @@ The rules here answer one question: **how does an application-level integration 
 
 ## 1. Hexagonal testing boundary
 
-Tests exercise the system through its public interface. For an HTTP service that's the HTTP boundary; for a library that's the public API. The test does not know about the internal graph: which classes collaborate, which container is used, which ORM is in place. If the test knows, the test is coupled to implementation (`03-test-aesthetics.md` §1) and every refactor breaks it.
+Tests exercise the system through its public interface. For an HTTP service that's the HTTP boundary; for a library that's the public API. The test does not know about the internal graph: which classes collaborate, which container is used, which ORM is in place. If the test knows, the test is coupled to implementation (`03-test-aesthetics.md` §Tests describe observable behavior) and every refactor breaks it.
 
 For application-level tests, two consequences follow:
 
@@ -60,7 +60,7 @@ For application-level tests, two consequences follow:
 
 The mix is a portfolio, not a ranking. Each layer buys different properties (Khorikov's four pillars, see the gatekeeper at `00-index.md`).
 
-- **Unit tests** at the base exercise domain logic with no I/O. Fast feedback, high resistance to refactoring (when they assert on behavior, `03-test-aesthetics.md` §1), weak at catching integration bugs.
+- **Unit tests** at the base exercise domain logic with no I/O. Fast feedback, high resistance to refactoring (when they assert on behavior, `03-test-aesthetics.md` §Tests describe observable behavior), weak at catching integration bugs.
 - **Integration tests** in the middle exercise real managed dependencies, your database, your cache, under per-test isolation. They catch schema drift, mapper errors, and transaction boundaries that unit tests cannot see.
 - **End-to-end tests** at the top exercise the full stack via the public interface. Expensive to run, brittle if overused, but indispensable for user-visible workflows.
 
@@ -108,7 +108,7 @@ Before any feature is tested this way, the project must have a **walking skeleto
 
 For integration tests, distinguish two categories of out-of-process dependency (Khorikov). This split determines what you fake and what you run real.
 
-**Managed dependencies** are state we fully own and that is not visible outside our application: our database, our cache namespace, our message broker topic. Use the **real thing** in integration tests, isolated per test (see §6 below). Faking your own database in your own integration tests is how migration bugs ship to production: a mock that "works" on a schema the real database doesn't have is worse than no test at all.
+**Managed dependencies** are state we fully own and that is not visible outside our application: our database, our cache namespace, our message broker topic. Use the **real thing** in integration tests, isolated per test (see Managed-dependency isolation, below). Faking your own database in your own integration tests is how migration bugs ship to production: a mock that "works" on a schema the real database doesn't have is worse than no test at all.
 
 **Unmanaged dependencies** are external services we don't own: third-party APIs, payment gateways, email, OAuth providers, upstream webhooks. Use a **Fake** (see `02-mocking-roles.md`). They are not our contract, we can't run a real one deterministically in CI, and the network is a shared resource that violates F.I.R.S.T.'s Repeatability.
 
@@ -137,9 +137,9 @@ Where the provider's behavior is uncertain, write a learning test that calls the
 A Harness for application-level tests is responsible for:
 
 1. Boot the full DI graph using the *real* module: the same wiring production uses.
-2. Expose a Driver (see §7) for talking to the system.
+2. Expose a Driver (see Drivers, below) for talking to the system.
 3. Expose the managed-dependency isolation controls the suite uses.
-4. Expose a static `setup(options)` constructor and an instance `teardown()`: the names this section's rules, §6, and `00-index.md`'s checklist call.
+4. Expose a static `setup(options)` constructor and an instance `teardown()`: the names this section's rules, the Managed-dependency isolation section, and `00-index.md`'s checklist call.
 
 Rough shape:
 
@@ -216,7 +216,7 @@ class ApplicationDriver extends Driver:
 ### 7.2 Operation shape
 
 Each operation exposes a raw or error-returning method, plus a success convenience only
-where §7.5's condition holds.
+where the condition under Must-variants for error-free flows holds.
 
 ```
 class UserDriver:

@@ -23,7 +23,7 @@ Precise names for precise roles. Use the right word and the test reads correctly
 | **Spy** | Records interactions for later inspection. May return canned answers. | Yes | Yes (after the fact) |
 | **Mock** | Pre-programmed with expectations; fails the test itself if the protocol is wrong. | Yes | Yes (eager, built-in) |
 
-We lean overwhelmingly on **Fakes**. Some Fakes also spy: a Fake that captures the list of requests it received is a Fake-plus-Spy, not a Mock. The line we don't cross is pre-programmed expectations: we do not build doubles that fail the test from the inside because "you called me in the wrong order." Interaction coupling of that kind is fragile (§2 below).
+We lean overwhelmingly on **Fakes**. Some Fakes also spy: a Fake that captures the list of requests it received is a Fake-plus-Spy, not a Mock. The line we don't cross is pre-programmed expectations: we do not build doubles that fail the test from the inside because "you called me in the wrong order." Interaction coupling of that kind is fragile (see Three styles of verification, below).
 
 Name your double after its role. A double that returns one canned user is a **Stub**, not a **Fake**, even if its type looks similar to one. A double that records calls but doesn't return meaningful state is a **Spy**. Calling everything "mock" is how tests become incomprehensible.
 
@@ -80,8 +80,8 @@ If you're reaching for `toHaveBeenCalledWith` on code you own, you've coupled th
 
 Application and domain tests do not double third-party classes directly. Wrap the
 third-party in an interface you own, then fake that port. A focused adapter contract test
-may use a thin third-party Spy when the outbound call itself is the observable contract;
-§6 defines that exception.
+may use a thin third-party Spy when the outbound call itself is the observable contract.
+The narrow mock escape hatch, below, defines that exception.
 
 This is the single most load-bearing rule in this document. It's why we have `HTTPClient` (our interface), with `RealHTTPClient` (adapter wrapping the library) and `FakeHTTPClient` (deterministic in-memory double), instead of patching the library's `fetch` function. Same for `Clock`, `IDGenerator`, `UserProvider`, `TokenProvider`, `KVStore`, `Queue`. The third-party library sits behind *our* interface; tests only ever see our interface.
 
@@ -110,7 +110,7 @@ This is the single most load-bearing rule in this document. It's why we have `HT
     class RealHTTPClient implements HTTPClient:
         constructor(realLibrary) { ... }                 // adapter around the third party
 
-    class FakeHTTPClient implements HTTPClient:      // shape per §4
+    class FakeHTTPClient implements HTTPClient:      // shape per the Fakes section below
 
     test "fetches a pokemon":
         http = new FakeHTTPClient()

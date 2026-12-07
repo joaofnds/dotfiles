@@ -44,7 +44,7 @@ ports, mappers, DI, or messaging solely to satisfy this document.
   an Extract Function you had not spotted. When you cannot say where one block ends, the method has
   no steps yet: that is a design finding, not a spacing one. Test bodies mark the same boundaries
   under their Arrange/Act/Assert names, with their own collapse rule
-  (`03-test-aesthetics.md` §4.1–4.2).
+  (`03-test-aesthetics.md` §Three visible phases, and `03-test-aesthetics.md` §Collapse when trivial).
 - **Comments default to zero.** The test is *not* "is this a *why* or a *what*": a *why* comment is usually still noise. The test is: **will this code be misread or silently broken without it?** Before writing any `//`, exhaust three moves: (1) a clearer name, (2) a smaller/extracted function, (3) move the rationale to the design record (README / ADR / PRD). A comment survives only when all three fail *and* the code reads as removable-but-isn't: then it states the consequence of removal, nothing else. When unsure, omit; assume the reader wants no comment. **Never comment to explain your edit.** A note about what the code replaced or why you chose it is about the change, not the code. It goes in the commit message, which is where the reader looks for it. This applies to every file you touch, not just source: config, data, and YAML frontmatter get no explanatory comment either, and before typing one, confirm the format even has comments: JSON does not. *(See: code-comments)*
 - **Move understanding from your head into the code.** Renaming and extracting are how the persistence happens: your head is volatile storage. *(See: refactoring-fowler-2018)*
 - **Never the `Impl` suffix.** `FooImpl` is forbidden: a non-name that says nothing. Name a class for what it *is*: the technology, strategy, or source (`SlackNotifier`, `OtelProbe`, `PostgresUserRepository`). If the only thing distinguishing the class from its interface is "the implementation," you haven't yet understood what makes it distinct.
@@ -63,7 +63,7 @@ point inward: domain depends on nothing; use cases depend on domain; adapters de
 on use cases. Simpler programs may use simpler structures when contracts and testability
 remain clear. *(See: hexagonal-architecture, clean-architecture, layered-architecture-ddd, domain-driven-design)*
 A DI lookup key is not the *type* arrow these describe. Where a language file has the consumer name its
-adapter as a DI token (`typescript.md` §4), the token is a lookup key: the consumer touches
+adapter as a DI token (`typescript.md` §Framework-Agnostic Constructors), the token is a lookup key: the consumer touches
 no member of the adapter, and the compiler checks only the port. Report a backward arrow when the type
 points the wrong way, not when the container's lookup key does: the load-time module edge this creates
 is an accepted cost, recorded there. That edge is a deliberate accepted coupling, not a defect: report it
@@ -75,11 +75,11 @@ dependency *cycle* it produces is still reportable.
 - **Pure structural types** encapsulating business logic and core data. Standard attributes + behavior. No raw database schemas, framework specifics, or wire formats leak in. Lightweight framework annotations are acceptable if they don't introduce heavy coupling. *(See: entity-ddd, domain-model)*
 - **Behavior lives with data.** An entity that holds attributes but no behavior is the **anemic domain model**: getters and setters with the real logic in services. Per-aggregate behavior belongs on the aggregate; the repository persists, the service orchestrates. *(See: anemic-domain-model)*
 - **Explicit construction.** Entities map properties explicitly: never bulk merges or reflection-based assignment. Prevents unexpected payload parameters or persistence-layer fields from leaking into the domain.
-- **Construction from canonical props only.** An entity's constructor takes the canonical domain shape: never a DB row, HTTP body, or wire payload directly. Each source translates into canonical properties at its boundary. Extract a source-specific mapper only under §d's criteria. (Active Record's failure mode is precisely this coupling collapse: refactoring either the object or the schema means the other has to follow.) *(See: active-record, anemic-domain-model)*
+- **Construction from canonical props only.** An entity's constructor takes the canonical domain shape: never a DB row, HTTP body, or wire payload directly. Each source translates into canonical properties at its boundary. Extract a source-specific mapper only under the criteria in Data Transformation, below. (Active Record's failure mode is precisely this coupling collapse: refactoring either the object or the schema means the other has to follow.) *(See: active-record, anemic-domain-model)*
 
 ### b. Application / Business Logic (Services / Use Cases)
 
-- **Orchestrators of business rules.** Consume parsed and validated inputs (see §c "Safe Parsing at Boundaries"), execute the core logic, delegate I/O or side-effects to abstracted dependencies (Repositories, External API clients). The Application layer coordinates; it does *not* contain domain logic. *(See: application-services, domain-layer)*
+- **Orchestrators of business rules.** Consume parsed and validated inputs (see Safe parsing at boundaries, under Infrastructure & Adapters below), execute the core logic, delegate I/O or side-effects to abstracted dependencies (Repositories, External API clients). The Application layer coordinates; it does *not* contain domain logic. *(See: application-services, domain-layer)*
 - **Authorization is a boundary concern.** Whether this caller may perform this operation is resolved before the use case runs, in one place per route group: not re-derived inside domain logic and never left to the view. A use case that checks permissions has taken a second responsibility, and it will drift from the edge that checks them too.
 
 ### c. Infrastructure & Adapters (Repositories / External APIs)
@@ -126,7 +126,7 @@ dependency *cycle* it produces is still reportable.
   at the call site even when the default is the value you want: an omitted mode is
   indistinguishable from an overlooked one, and a changed default silently rewrites what the
   call does. Tuning knobs (sizes, retries, buffers) stay at their defaults until a requirement
-  sets them; deadlines on external calls are already mandatory (*Defensive networking*, §2c).
+  sets them; deadlines on external calls are already mandatory (*Defensive networking*, under Infrastructure & Adapters).
 - **A call must not compile with its arguments transposed.** Where adjacent parameters carry
   domain values of one type (two IDs, two amounts, `transfer(from, to string)`), give the call
   site a label: a parameter object, or a distinct type per role. Dependencies with unique types
