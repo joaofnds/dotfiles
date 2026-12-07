@@ -68,6 +68,8 @@ run "Codex role adapters" bun test "$root/scripts/codex-role-adapters.test.js"
 run "Rex Claude switcher" bun test "$root/scripts/rex-claude-switcher.test.js"
 run "jsonsort" bun test "$root/scripts/jsonsort.test.js"
 run "cleandisk" bun test "$root/scripts/cleandisk.test.js"
+run "boards-export" bun test "$root/scripts/boards-export.test.js"
+run "backrest" bun test "$root/scripts/backrest.test.js"
 run "compaction-judge mod manifest" validate_mod .agents/mods/compaction-judge
 
 printf '\n%s passed, %s failed\n' "$passed" "$failed"

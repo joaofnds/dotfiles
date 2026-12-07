@@ -30,6 +30,10 @@ backup() {
 		return 1
 	fi
 
+	if [[ $project == backlogs ]]; then
+		boards-export "$source/github-export"
+	fi
+
 	set_restic_vars "$project"
 	restic backup --verbose --exclude artifacts --exclude evidence --exclude node_modules "$source"
 }
