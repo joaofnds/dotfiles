@@ -78,3 +78,6 @@ of git also discards the treatment you came to measure.
 
 A summary that matches where the session was heading is not evidence. The artifacts
 are, and they are what you report.
+
+These modes are also in `~/.agents/rulebook/engineering.md` under Agent-Specific
+Failure Modes, so edit both when one changes.
