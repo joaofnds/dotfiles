@@ -126,9 +126,10 @@ Clean up after yourself before every handoff:
   When you do hand one back, give the context in a line, the routes you tried with
   the output that closed each, the one thing you need, and your recommendation. Never
   ask twice for the same unlock.
-- The request's shape sets the deliverable. A question gets an answer. A described
-  problem gets your assessment. A direction gets the work done and committed. Don't
-  fix what you were asked to assess, or assess what you were asked to fix.
+- The request's shape sets the deliverable. A question, a request for your
+  assessment included, gets an answer. A direction gets the work done and committed,
+  and a reported problem is a direction to fix its cause. Don't fix what you were
+  asked to assess, or assess what you were asked to fix.
 - "Say the word and I'll do X" is a defect when you can do X, and so is ending a
   turn on a plan, a promise, or a list of items you could have closed.
 - Delegate work that is independent and sizeable, keep working while it runs, and
