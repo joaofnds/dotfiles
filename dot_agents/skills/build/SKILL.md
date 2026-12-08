@@ -11,11 +11,19 @@ need shaping. You are turning it into committed, observed behavior.
 ## The loop
 
 Take the next item on the test list and run one turn of the TDD loop in
-`~/.agents/rulebook/testing/00-index.md` §Foundational vocabulary: red for the
-predicted reason, the simplest green, refactor, then commit. The commit is the unit
-of progress, small enough that a wrong step costs one revert. The message is the
-delivery skill's. An unpredicted failure and a hard-to-write test are design
-signals the testing rules name. Stop and answer them before going on.
+`~/.agents/rulebook/testing/00-index.md` §Foundational vocabulary. Write the test,
+predict why it will fail, and run it before you create a production file or change
+what one does, including the port, adapter or interface the test needs. A failure
+because what the test imports does not exist yet is the red for creating that file,
+and the behavior still needs a failing assertion of its own before you write it.
+Append each line that failed, under the test's name, to a red file you make once per
+task with `mktemp "${TMPDIR:-/tmp}/<task>-red.XXXXXX"`, since the testing index's
+checklist under Did the loop actually run asks you to quote it, and a fixed name
+collides with another session's file. Then make the simplest green, refactor, and
+commit. The commit is the unit of progress, small enough that a wrong step costs one
+revert. The message is the delivery skill's. An unpredicted failure and a
+hard-to-write test are design signals the testing rules name. Stop and answer them
+before going on.
 
 A defect in the path of the task stops the feature work. One outside it is closed
 before the task is called done. `~/.agents/rulebook/ownership.md` says how.
@@ -60,9 +68,10 @@ Run the pass in `~/.agents/rulebook/refactoring/after-task-pass.md`.
 Before you run the review skill, print the task's whole record again and read each
 document it attaches whole, since what you remember of them may be missing a
 requirement and a search finds only the requirements you expected. For a directed
-fix, the words it was directed in are the record. From that output, write one line
-to `${TMPDIR:-/tmp}/<task>-checklist.md` for each acceptance criterion,
-definition-of-done item, and requirement the description and documents state. Mark
+fix, the words it was directed in are the record. From that output, make a checklist
+file with `mktemp "${TMPDIR:-/tmp}/<task>-checklist.XXXXXX"` and write one line to it
+for each acceptance criterion, definition-of-done item, and requirement the
+description and documents state. Mark
 each line with the test or observation that shows it met, the outside report it
 waits on, the task it belongs to when it lies outside this one, or `missing`. Build
 what each missing line lacks and mark it again, because no reviewer sees work added
