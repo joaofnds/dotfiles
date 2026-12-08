@@ -52,3 +52,8 @@ apply to every task.
   ran. Have the pipeline record the artifact's hash at the build and check it at
   every later stage, so a rebuild cannot slip in. A failing acceptance test stops
   the artifact there. *(See: deployment-pipeline)*
+- **Where the project keeps a checklist or runbook for a deploy, read it in each
+  turn that asks for that deploy or runs it, and say for each of its items how it
+  is met or why it does not apply, on the card that tracks the deploy or in the
+  reply where no card does.** A release plan does not replace it, because the plan
+  can lack one of its steps.
