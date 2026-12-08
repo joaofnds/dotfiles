@@ -1,6 +1,7 @@
 import type { EngineInterface, ModelCompleteResult, ModelUsage, PromptOrigin, Register, RenderSurface, SessionCompactResult, SessionMessage, ToolCallInput } from 'claude-code'
 
 const COMPACT_PAST_TOKENS = 200_000
+const REJUDGE_AFTER_GROWTH_TOKENS = 50_000
 const SMALLEST_AUTO_COMPACT_WINDOW = '100000'
 const JUDGE_MODEL = 'sonnet'
 const JUDGE_TIMEOUT_MS = 15_000
@@ -50,10 +51,22 @@ type CompactionEntry =
 export const register: Register = on => {
   let request: string | undefined
   let isCompactionDue = false
-  let isStandingDown = false
+  let rejudgeAtTokens = 0
   let turns = 0
   const autoCompactWindow: AutoCompactWindow = { isShrunk: false }
   const runningTools = new Set<ToolCallInput>()
+
+  function standDown(tokens: number): void {
+    rejudgeAtTokens = tokens + REJUDGE_AFTER_GROWTH_TOKENS
+  }
+
+  function resumeJudging(): void {
+    rejudgeAtTokens = 0
+  }
+
+  function isStandingDown(tokens: number): boolean {
+    return tokens < rejudgeAtTokens
+  }
 
   on('session.start', async ($, e, next) => {
     await unsetWindow($)
@@ -68,7 +81,7 @@ export const register: Register = on => {
     const result = await next(e)
     if (result.drop === undefined && PERSON_ORIGINS.has(e.origin.kind)) {
       request = result.text
-      isStandingDown = false
+      resumeJudging()
     }
 
     return result
@@ -85,18 +98,18 @@ export const register: Register = on => {
 
     if (isCompactionDue) {
       isCompactionDue = false
-      isStandingDown = true
       await restoreWindow($, autoCompactWindow)
+      standDown(await contextTokens($))
       await record($, { compaction: 'missed' })
     }
 
     const tokens = await contextTokens($)
     if (tokens < COMPACT_PAST_TOKENS) {
-      isStandingDown = false
+      resumeJudging()
       return yield* next(e)
     }
 
-    if (isStandingDown) return yield* next(e)
+    if (isStandingDown(tokens)) return yield* next(e)
 
     isCompactionDue = (await judge($, { moment: 'step', tokens }, request)) === 'compact'
     const sent = yield* next(e)
@@ -128,8 +141,8 @@ export const register: Register = on => {
     if (e.agentId !== undefined || !isCompactionDue) return next(e)
 
     isCompactionDue = false
-    isStandingDown = true
     await restoreWindow($, autoCompactWindow)
+    standDown(await contextTokens($))
     const result = await next(e)
     await record($, { compaction: 'step', ...stepCompaction(result) })
 
@@ -144,13 +157,18 @@ export const register: Register = on => {
     runningTools.clear()
     await restoreWindow($, autoCompactWindow)
 
-    if (e.reason === 'answer' && !isStandingDown) {
+    if (e.reason === 'answer') {
       const turnsAtEnd = turns
-      isIdleAtBreakpoint($, request)
-        .then(async isBreakpoint => {
+      const requestAtEnd = request
+
+      contextTokens($)
+        .then(async tokens => {
+          if (tokens < COMPACT_PAST_TOKENS || isStandingDown(tokens)) return
+
+          const isBreakpoint = (await judge($, { moment: 'turn end', tokens }, requestAtEnd)) === 'compact'
           if (!isBreakpoint || turns !== turnsAtEnd) return
 
-          isStandingDown = true
+          standDown(tokens)
           await compactWhileIdle($)
         })
         .catch(error => reportFailure($, error))
@@ -180,13 +198,6 @@ function stepCompaction(result: SessionCompactResult): StepCompaction {
   if (result.skip !== undefined) return { skip: result.skip, tokensAfter: null }
 
   return { skip: null, tokensAfter: result.tokensAfter ?? null }
-}
-
-async function isIdleAtBreakpoint($: EngineInterface, request: string | undefined): Promise<boolean> {
-  const tokens = await contextTokens($)
-  if (tokens < COMPACT_PAST_TOKENS) return false
-
-  return (await judge($, { moment: 'turn end', tokens }, request)) === 'compact'
 }
 
 async function compactWhileIdle($: EngineInterface): Promise<void> {

@@ -10,6 +10,7 @@ const PAST_200K = 210_000
 const UNDER_200K = 190_000
 const AT_200K = 200_000
 const FAR_PAST_200K = 950_000
+const REJUDGE_GROWTH = 50_000
 const AFTER_COMPACTION = 30_000
 const MODEL_WINDOW = 1_000_000
 const MODEL = 'claude-opus-5-5'
@@ -28,6 +29,7 @@ const SKIPPED = 'Blocked by a PreCompact hook'
 const SUMMARY = 'This session is being continued from a previous conversation. Summary: the agent was partway through a task.'
 const NO_COMPACTION = 'no implementation for command.run'
 const BLOCKED = 'Blocked by a prompt hook'
+const USAGE_UNREADABLE = 'Usage is not available'
 
 const answered = (text: string): ModelCompleteResult => ({ isAnswered: true, text, usage: USAGE })
 const UNANSWERED: ModelCompleteResult = { isAnswered: false, reason: 'empty-reply', usage: USAGE }
@@ -91,6 +93,7 @@ class FakeSession {
   private compaction: 'runs' | 'is refused' | 'fails' = 'runs'
   private isRefusingPrompts = false
   private isRefusingWindowChange = false
+  private isUsageUnreadable = false
 
   constructor(private tokens: number | undefined) {}
 
@@ -100,6 +103,10 @@ class FakeSession {
 
   inheritShrunkWindow(): void {
     this.environment.set(AUTO_COMPACT_WINDOW, SMALLEST_WINDOW)
+  }
+
+  makeUsageUnreadable(): void {
+    this.isUsageUnreadable = true
   }
 
   refuseNextWindowChange(): void {
@@ -134,7 +141,11 @@ class FakeSession {
   }
 
   install(on: On): void {
-    on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: this.tokens, window: MODEL_WINDOW }, rateLimits: [] } }))
+    on('session.usage', () => {
+      if (this.isUsageUnreadable) return { deny: USAGE_UNREADABLE }
+
+      return { value: { startedAt: 0, context: { tokens: this.tokens, window: MODEL_WINDOW }, rateLimits: [] } }
+    })
     on('session.messages', () => ({ value: [...this.messages] }))
     on('turn.step', async function* (_, e) {
       yield RESPONSE_CHUNK
@@ -784,6 +795,67 @@ describe('compaction-judge', () => {
         expect(sent).toEqual(SENT)
         expect(judge.asked).toHaveLength(1)
       })
+
+      test('asks the judge again once the conversation grows 50K past the step that missed it', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        await stepAndRunItsTool($)
+        await step($)
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+
+        await step($)
+
+        expect(judge.asked).toHaveLength(2)
+      })
+
+      test('sends the next steps without asking the judge while the conversation grows less than 50K past the miss', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        await stepAndRunItsTool($)
+        await step($)
+        session.grow(PAST_200K + REJUDGE_GROWTH - 1)
+
+        await step($)
+
+        expect(judge.asked).toHaveLength(1)
+      })
+
+      test('stands down from the size at the step that missed it', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        await stepAndRunItsTool($)
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+        await step($)
+        session.grow(PAST_200K + 2 * REJUDGE_GROWTH - 1)
+
+        await step($)
+
+        expect(judge.asked).toHaveLength(1)
+      })
+
+      test('stands down again when the step it judged again misses too', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        await stepAndRunItsTool($)
+        await step($)
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+        await step($)
+        await step($)
+
+        await step($)
+
+        expect(judge.asked).toHaveLength(2)
+      })
+
+      test('restores the auto-compact window when the size cannot be read', async ($, on) => {
+        const { session } = seedSession(on, { tokens: PAST_200K, judge: new JudgeSpy(answered('now')) })
+        await stepAndRunItsTool($)
+        session.makeUsageUnreadable()
+
+        await step($)
+
+        expect(session.autoCompactWindow).toBeUndefined()
+      })
     })
 
     describe('when a hook skips the compaction', () => {
@@ -833,6 +905,32 @@ describe('compaction-judge', () => {
         await submit($, 'A background task finished', { kind: 'task-notification' })
 
         await step($, { turnId: NEXT_TURN })
+
+        expect(judge.asked).toHaveLength(1)
+      })
+
+      test('asks the judge again once the conversation grows 50K past the skip', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        session.refuseCompaction()
+        await stepAndRunItsTool($)
+        await compactInTurn($)
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+
+        await step($)
+
+        expect(judge.asked).toHaveLength(2)
+      })
+
+      test('stands down from the size at the skip', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { session } = seedSession(on, { tokens: PAST_200K, judge })
+        session.refuseCompaction()
+        await stepAndRunItsTool($)
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+        await compactInTurn($)
+
+        await step($)
 
         expect(judge.asked).toHaveLength(1)
       })
@@ -970,6 +1068,33 @@ describe('compaction-judge', () => {
         await clock.settle()
 
         expect(log.entries.at(-1)).toEqual({ at: AT, session: SESSION_ID, compaction: 'turn end', output: null, error: expect.stringContaining(NO_COMPACTION) })
+      })
+
+      test('asks the judge at a step once the conversation grows 50K past the failure', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { clock, session } = seedSession(on, { tokens: PAST_200K, judge })
+        session.failCompaction()
+        await complete($)
+        await clock.settle()
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+
+        await step($, { turnId: NEXT_TURN })
+
+        expect(judge.asked).toHaveLength(2)
+      })
+
+      test('asks the judge at the next turn end once the conversation grows 50K past the failure', async ($, on) => {
+        const judge = new JudgeSpy(answered('now'))
+        const { clock, session } = seedSession(on, { tokens: PAST_200K, judge })
+        session.failCompaction()
+        await complete($)
+        await clock.settle()
+        session.grow(PAST_200K + REJUDGE_GROWTH)
+
+        await complete($, { turnId: NEXT_TURN })
+        await clock.settle()
+
+        expect(judge.asked).toHaveLength(2)
       })
     })
 
