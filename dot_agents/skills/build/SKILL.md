@@ -11,7 +11,10 @@ need shaping. You are turning it into committed, observed behavior.
 ## The loop
 
 Take the next item on the test list and run one turn of the TDD loop in
-`~/.agents/rulebook/testing/00-index.md` §Foundational vocabulary. Write the test,
+`~/.agents/rulebook/testing/00-index.md` §Foundational vocabulary. When a failure's cause
+is in production code, make the first item a test in the suite that reproduces that
+failure on every run through the production path, and turn it green by changing that
+code, since a change confined to the tests leaves production failing as before. Write the test,
 predict why it will fail, and run it before you create a production file or change
 what one does, including the port, adapter or interface the test needs. A failure
 because what the test imports does not exist yet is the red for creating that file,
