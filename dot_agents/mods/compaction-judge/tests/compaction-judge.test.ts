@@ -156,7 +156,7 @@ class FakeSession {
       }
 
       this.environment.set(e.name, e.value)
-      return { value: undefined }
+      return { value: {} }
     })
     on('ui.log', (_, e) => {
       this.notices.push(e.text)
