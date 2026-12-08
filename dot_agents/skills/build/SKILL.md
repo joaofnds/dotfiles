@@ -81,9 +81,10 @@ what each missing line lacks and mark it again, because no reviewer sees work ad
 after the review.
 
 Then run the review skill, the one that sends each product to its reviewer, and
-dispose of what it returns. Then check the acceptance criteria and
-definition-of-done items your evidence proves, and write the final summary naming
-what you observed.
+dispose of what it returns. A one-line change goes through it too, since the screener
+it dispatches decides how much review the change gets and you do not. Then check the
+acceptance criteria and definition-of-done items your evidence proves, and write the
+final summary naming what you observed.
 
 ## What the task carries forward
 
