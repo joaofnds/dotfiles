@@ -238,40 +238,6 @@ global file, the project file, and sibling skills. Surface a collision and say w
 rule owns the case, because two rules that collide resolve silently and
 unpredictably.
 
-## Known failure modes
-
-Name the mode when a finding matches one.
-
-- **Context rot**: recall degrades as prompt size grows.
-- **Lost-in-the-middle**: rules buried mid-prompt receive less attention.
-- **Instruction saturation**: too many simultaneous rules reduce compliance.
-- **Instruction-hierarchy collision**: lower-priority text conflicts with
-  higher-priority instructions.
-- **Conflict-silent compliance**: conflicting rules resolve without surfacing the
-  conflict.
-- **Dispatch ambiguity**: invocation and skip conditions do not identify one route.
-- **Over-triggering**: aggressive trigger language invokes a skill outside its scope.
-- **Judgment displacement**: a rule pins a context-dependent call to a constant
-  ("always 3 retries", "cap files at 200 lines"), and the model complies faithfully
-  where context makes the constant wrong.
-- **Assumed shared context**: guidance vague enough to presume project knowledge the
-  model lacks. The gap fills silently with plausible defaults rather than a question.
-- **Pink-elephant negation**: a negative names the prohibited behavior with no
-  positive replacement.
-- **Caller-context leakage**: a fresh sub-agent is assumed to know caller state.
-- **Premature completion**: a step lacks a checkable completion gate.
-- **Borrowed authority**: another agent's assertion is consumed as verified evidence.
-- **Linter laundering**: deterministic checks spend prompt budget instead of tooling.
-- **No-op / self-reference**: a rule imposes no action, artifact, omission, evidence
-  requirement, or boundary.
-- **Instruction laundering**: the same rule appears under several headings that load
-  together. The One home check settles which case it is.
-- **Layer leakage**: a skill states when a card moves or where to, which the board
-  rules own.
-- **Decay**: a path, version, tool, or mechanism has gone stale.
-- **Deferred authority**: a trigger or a gate waits on someone asking for a step the
-  work already calls for.
-
 ## The verdict
 
 Open with the file's line count and the net delta. Report a file that only grows as
@@ -338,3 +304,37 @@ words the change was directed in, and the evidence required above. Never substit
 your own description of the change for that evidence. Do not run the review again
 after the fixes. Read the fixes yourself in the staged diff, with the same checks,
 because the reviewer did not see them. Send every edit, a one-line one included.
+
+## Known failure modes
+
+Name the mode when a finding matches one.
+
+- **Context rot**: recall degrades as prompt size grows.
+- **Lost-in-the-middle**: rules buried mid-prompt receive less attention.
+- **Instruction saturation**: too many simultaneous rules reduce compliance.
+- **Instruction-hierarchy collision**: lower-priority text conflicts with
+  higher-priority instructions.
+- **Conflict-silent compliance**: conflicting rules resolve without surfacing the
+  conflict.
+- **Dispatch ambiguity**: invocation and skip conditions do not identify one route.
+- **Over-triggering**: aggressive trigger language invokes a skill outside its scope.
+- **Judgment displacement**: a rule pins a context-dependent call to a constant
+  ("always 3 retries", "cap files at 200 lines"), and the model complies faithfully
+  where context makes the constant wrong.
+- **Assumed shared context**: guidance vague enough to presume project knowledge the
+  model lacks. The gap fills silently with plausible defaults rather than a question.
+- **Pink-elephant negation**: a negative names the prohibited behavior with no
+  positive replacement.
+- **Caller-context leakage**: a fresh sub-agent is assumed to know caller state.
+- **Premature completion**: a step lacks a checkable completion gate.
+- **Borrowed authority**: another agent's assertion is consumed as verified evidence.
+- **Linter laundering**: deterministic checks spend prompt budget instead of tooling.
+- **No-op / self-reference**: a rule imposes no action, artifact, omission, evidence
+  requirement, or boundary.
+- **Instruction laundering**: the same rule appears under several headings that load
+  together. The One home check settles which case it is.
+- **Layer leakage**: a skill states when a card moves or where to, which the board
+  rules own.
+- **Decay**: a path, version, tool, or mechanism has gone stale.
+- **Deferred authority**: a trigger or a gate waits on someone asking for a step the
+  work already calls for.

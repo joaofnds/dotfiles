@@ -81,8 +81,9 @@ Load limits and delivery:
   previously loaded *(DOT-101: skill-redelivery, skill-changed)*, and the skills
   reference says changed arguments or new dynamic output re-deliver it too.
   Compaction re-attaches each skill's most recent invocation, first 5,000 tokens,
-  under a combined 25,000-token budget, and the reference says a re-invocation after
-  compaction restores the full content.
+  under a combined 25,000-token budget. A body of 21,225 bytes came back cut at
+  19,820 with a note saying so, and invoking the skill again delivered it whole
+  *(probe, 2.1.337, DOT-308)*.
 - The `Read` tool returns the full file on every call, a repeat read of an unchanged
   file included, with no already-loaded note *(DOT-101: read-redelivery)*. A rule that
   tells a session to reopen a file therefore delivers the words again, not a pointer.
