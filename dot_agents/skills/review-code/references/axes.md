@@ -194,7 +194,9 @@ checks.
 > change to the subject can alter its result") or by running the test against a
 > broken subject. Never assert an observation you didn't make. When a test is low
 > on both regression protection and refactoring resistance, say "delete it"; do not
-> propose repairs.
+> propose repairs. When no other examined test fails once the change is undone, say
+> "replace it" and state the mutation its replacement must catch on every run, since
+> deleting it leaves the change untested.
 > Name smells as the testing rules name them: Mystery Guest, Interacting Tests,
 > Resource Leakage, Slow Test, Erratic or Flaky Test, Test Logic in Production,
 > Obscure Test, Eager Test, Fragile Test, Assertion Roulette, Conditional Test

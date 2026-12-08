@@ -119,6 +119,11 @@ sends it to capture; escalated, with your recommendation. Observe every fix: rer
 the suite and the check the finding names. You verify the fixes. Never send the
 change back to a reviewer after fixing.
 
+Remove a test to dispose of a finding only when another test fails once the
+production change it came with is undone. Otherwise replace it with one that fails
+on every run once that change is undone, adding the seam it needs, since deleting it
+leaves the change untested.
+
 A disposition covers a defect: something behaves wrongly, or a result is unverified.
 A finding that names no defect, an observation about naming, scope, or documentation,
 takes the advisory route instead, reported with its evidence and its cost and no
