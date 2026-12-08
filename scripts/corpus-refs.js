@@ -31,6 +31,20 @@ const FENCE = /^```/;
 const HEADING = /^#{1,6}\s+(.+)$/;
 const BOLD_LABEL = /\*\*([^*]+)\*\*/g;
 const LEADING_NUMBER = /^(?:\d{1,2}(?:\.\d{1,2})*\.?|[a-z]\.)\s+/;
+const QUOTE_MARKER = /^>\s*/;
+const SKILL_NAME_SOURCE = "`?/?(?!the\\b)[a-z][a-z0-9-]*`?";
+const BETWEEN_SKILL_NAMES = /, | and /;
+const ONE_NAMED_SKILL = new RegExp(`\\b[Tt]he (${SKILL_NAME_SOURCE}) skill\\b`, "g");
+const LISTED_SKILLS = new RegExp(
+  `\\b[Tt]he ((?:${SKILL_NAME_SOURCE}, )*${SKILL_NAME_SOURCE} and ${SKILL_NAME_SOURCE}) skills\\b`,
+  "g",
+);
+
+// "The running skill" is whichever skill is running. A word listed here is read as describing
+// a skill, so a skill directory given one of these names would go unchecked.
+const DESCRIBING_WORDS = ["producing", "running", "top-level"];
+
+export const NO_SUCH_SKILL = "no skill with this name";
 
 async function markdownFiles(root) {
   const found = [];
@@ -72,7 +86,7 @@ function paragraphsOutsideFences(text) {
       continue;
     }
 
-    prose.push(line.trim());
+    prose.push(line.trim().replace(QUOTE_MARKER, ""));
   }
 
   paragraphs.push(prose.join(" "));
@@ -100,6 +114,32 @@ function linksIn(paragraphs) {
     for (const [, destination] of [...prose.matchAll(LINK), ...prose.matchAll(REFERENCE_DEFINITION)]) {
       const [target] = destination.split("#");
       if (target.endsWith(".md") && !URL_SCHEME.test(target)) found.push(target);
+    }
+  }
+
+  return found;
+}
+
+function skillNames(paths) {
+  const names = new Set();
+
+  for (const path of paths) {
+    const [directory, name, file, ...deeper] = path.split(sep);
+    if (directory === "skills" && file === "SKILL.md" && deeper.length === 0) names.add(name);
+  }
+
+  return names;
+}
+
+function skillsNamedIn(paragraphs) {
+  const found = [];
+
+  for (const paragraph of paragraphs) {
+    for (const [, names] of [...paragraph.matchAll(ONE_NAMED_SKILL), ...paragraph.matchAll(LISTED_SKILLS)]) {
+      for (const quoted of names.split(BETWEEN_SKILL_NAMES)) {
+        const name = quoted.replace(/[`/]/g, "");
+        if (!DESCRIBING_WORDS.includes(name)) found.push(name);
+      }
     }
   }
 
@@ -201,6 +241,7 @@ export async function findBrokenReferences(root) {
   const absolute = await markdownFiles(root);
   const relatives = absolute.map((path) => relative(root, path));
   const corpus = { byName: index(absolute, root), paths: new Set(relatives) };
+  const skills = skillNames(relatives);
 
   const findings = [];
 
@@ -239,6 +280,10 @@ export async function findBrokenReferences(root) {
       if (!corpus.paths.has(normalize(join(dirname(path), target)))) {
         findings.push({ file: path, target, reason: "no file at this path" });
       }
+    }
+
+    for (const name of skillsNamedIn(paragraphs)) {
+      if (!skills.has(name)) findings.push({ file: path, target: name, reason: NO_SUCH_SKILL });
     }
   }
 

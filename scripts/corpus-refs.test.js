@@ -484,6 +484,89 @@ describe("a markdown link", () => {
   });
 });
 
+describe("a sentence naming a skill", () => {
+  test.each([
+    ["in plain words", "Finish with the one-pager skill."],
+    ["in backticks", "Finish with the `one-pager` skill."],
+    ["with the slash a person types", "Finish with the /one-pager skill."],
+    ["at the start of the sentence", "The one-pager skill finishes it."],
+    ["across a line break in a quotation", "> Finish with the one-pager\n> skill."],
+  ])("reports a name no skill directory has, written %s", async (_form, sentence) => {
+    const root = await corpus({
+      "skills/build/SKILL.md": `${sentence}\n`,
+    });
+
+    expect(await findBrokenReferences(root)).toEqual([
+      { file: "skills/build/SKILL.md", target: "one-pager", reason: "no skill with this name" },
+    ]);
+  });
+
+  test("resolves a name a skill directory has", async () => {
+    const root = await corpus({
+      "skills/review/SKILL.md": "# Review\n",
+      "skills/build/SKILL.md": "Finish with the review skill.\n",
+    });
+
+    expect(await findBrokenReferences(root)).toEqual([]);
+  });
+
+  test("reports a name whose directory holds no skill file", async () => {
+    const root = await corpus({
+      "skills/one-pager/notes.md": "# Notes\n",
+      "skills/build/SKILL.md": "Finish with the one-pager skill.\n",
+    });
+
+    expect(await findBrokenReferences(root)).toEqual([
+      { file: "skills/build/SKILL.md", target: "one-pager", reason: "no skill with this name" },
+    ]);
+  });
+
+  test("skips a word that describes a skill and names none", async () => {
+    const root = await corpus({
+      "skills/build/SKILL.md": "A closing line in the running skill did.\n",
+    });
+
+    expect(await findBrokenReferences(root)).toEqual([]);
+  });
+
+  describe("when the sentence lists several", () => {
+    test("reports the missing one of two", async () => {
+      const root = await corpus({
+        "skills/decide/SKILL.md": "# Decide\n",
+        "skills/build/SKILL.md": "Dispatched by the decide and one-pager skills.\n",
+      });
+
+      expect(await findBrokenReferences(root)).toEqual([
+        { file: "skills/build/SKILL.md", target: "one-pager", reason: "no skill with this name" },
+      ]);
+    });
+
+    test("reports each missing one of three", async () => {
+      const root = await corpus({
+        "skills/decide/SKILL.md": "# Decide\n",
+        "skills/build/SKILL.md": "Dispatched by the decide, one-pager and oversee skills.\n",
+      });
+
+      expect(await findBrokenReferences(root)).toEqual([
+        { file: "skills/build/SKILL.md", target: "one-pager", reason: "no skill with this name" },
+        { file: "skills/build/SKILL.md", target: "oversee", reason: "no skill with this name" },
+      ]);
+    });
+  });
+
+  test.each([
+    ["a comma before the last word", "Where a house skill owns the axis, that skill is the rule."],
+    ["one word before the plural", "The stage skills own their work."],
+    ["a second article inside the list", "Read the rulebook and the skills first."],
+  ])("skips %s, which is no list of names", async (_form, sentence) => {
+    const root = await corpus({
+      "skills/build/SKILL.md": `${sentence}\n`,
+    });
+
+    expect(await findBrokenReferences(root)).toEqual([]);
+  });
+});
+
 describe("installed dependencies", () => {
   test("take no part in the check, since the corpus never renders them", async () => {
     const root = await corpus({
