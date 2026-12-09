@@ -35,8 +35,6 @@ apply to every task.
 - **Page on symptoms, through the four golden signals.** *(See: monitoring-sre)*
 - **Stabilize first, then root-cause.** *(See: emergency-response,
   effective-troubleshooting)*
-- **Jitter every backoff**, since retries that wake together overload the service
-  while it is recovering. *(See: cascading-failures)*
 - **A fault injected on purpose starts from a measured steady state, reaches a
   bounded population, and stops the moment its guard rail trips.** Start with a
   cohort whose failure the business would not notice, a share of requests or an

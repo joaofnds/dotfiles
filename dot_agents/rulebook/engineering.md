@@ -37,7 +37,7 @@ If the implementation is hard, go back to Designing the Solution.
 
 ## 4. Making It Work in Production
 
-- **Design for failure.** Bound remote and blocking operations with deadlines or cancellation. Retry only operations proven safe to repeat, within an explicit attempt or time budget. Add circuit breakers and bulkheads for demonstrated propagation risks. *(See: Release It! / Nygard)*
+- **Design for failure.** Bound remote and blocking operations with deadlines or cancellation. Retry only operations proven safe to repeat, within an explicit attempt or time budget, and wait a jittered backoff between attempts, since retries that wake together overload the service while it is recovering. Add circuit breakers and bulkheads for demonstrated propagation risks. *(See: Release It! / Nygard, cascading-failures)*
 - **Design for convergence, not a clean start.** Where interruption is a real risk for the operation, a crash, a restart, or a retry, make it reach the same end state from any partial prior run: reconcile the state you observe at entry rather than assuming its predecessor finished, and key cleanup to what a resource is, not the order it was created in. *(See: Release It! / Nygard)*
 - **Optimize for recovery, not prevention.** Use rollback, canaries, or feature flags when the deployment context benefits from them. MTTR usually matters more than MTBF. *(See: dora-accelerate-metrics)*
 - **Eliminate toil.** Manual repetitive work doesn't scale; treat it as a bug to file, track, and remove. *(See: SRE book)*
