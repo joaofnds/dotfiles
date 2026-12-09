@@ -1,4 +1,10 @@
-# The iterate workflow
+# The retired iterate workflow
+
+The Backlog.md runner retired when project boards moved to GitHub. Its journal
+remains in each repository's Git directory, and the runner source is in Git history.
+Work current cards in GitHub Issues using the [board rules](../dot_agents/rulebook/boards.md).
+
+The rest of this page records the retired workflow.
 
 Iterate supervises one accepted card from To Do to Done. Give the `iterate` skill
 a card ID in the project's directory:
@@ -149,7 +155,7 @@ lock. An attempt with no terminal record blocks further dispatch. Inspect its ra
 log and report before repairing the journal, and preserve unknown costs as unknown.
 Deleting the journal deletes its enforcement history.
 
-## Installation and checks
+## Former installation and checks
 
 Chezmoi installs `dot_agents/workflows/iterate/` to
 `~/.agents/workflows/iterate/` and `dot_scripts/executable_iterate` to
@@ -162,6 +168,5 @@ Run `bun run check` in the workflow source directory for runner and adapter
 tests, type checks and lint. These tests use fake Claude, Codex and backlog
 executables to exercise the runner, and run the bundled CLIs only to read their
 versions. They do not establish task quality with real agents.
-The [workflow README](../dot_agents/workflows/iterate/README.md) describes the
-implementation and retained experiment harness. The [session diagram](iterate-session.svg)
-shows how one Claude process runs and reports its result.
+The workflow README in Git history describes the implementation and experiment harness.
+The [session diagram](iterate-session.svg) shows how one Claude process runs and reports its result.

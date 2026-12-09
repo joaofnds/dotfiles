@@ -9,6 +9,7 @@
 .agents/agents/reviewer-low.md
 .agents/agents/reviewer-medium.md
 .agents/agents/testing-reviewer.md
+.agents/backlog-config.yml
 .agents/evals/instructions-reviewer/README.md
 .agents/evals/instructions-reviewer/case-1-conformant/CASE.md
 .agents/evals/instructions-reviewer/case-1-conformant/fixture/error-message-reviewer.md
@@ -133,6 +134,7 @@
 .agents/skills/frontend-design/SKILL.md
 .agents/skills/grill/SKILL.md
 .agents/skills/handoff/SKILL.md
+.agents/skills/iterate
 .agents/skills/ownership/SKILL.md
 .agents/skills/panel-review/SKILL.md
 .agents/skills/panel-review/references/axis-mandates.md
@@ -245,7 +247,7 @@
 .agents/skills/writing-skills/persuasion-principles.md
 .agents/skills/writing-skills/testing-skills-with-subagents.md
 .agents/workflows.md
-.agents/workflows/iterate/src/testing/fixtures/codex-0.166.0/captured.jsonl
+.agents/workflows/iterate
 .bin/,cryptorates
 .bin/,rates
 .bin/tat
@@ -381,6 +383,7 @@
 .scripts/elfeed
 .scripts/fix-gitkraken.sh
 .scripts/goexercism
+.scripts/iterate
 .scripts/nvimconfig.sh
 .scripts/power_menu.sh
 .scripts/superpowers.sh
