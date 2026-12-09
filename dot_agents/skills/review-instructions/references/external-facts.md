@@ -189,9 +189,7 @@ Tool, permission, and invocation fields:
   is unprobed.
 - `claude -p --output-format json` puts only the final assistant message in `result`,
   so measure a turn's visible reply from the transcript's assistant text records
-  *(DOT-101: stop-hook)*. Rehearse reads this same field, so its verdict covers the
-  last message and not everything the reader saw *(read 2026-09-22 in its
-  `session-attempt.ts`)*.
+  *(DOT-101: stop-hook)*.
 - Workflow agents use the session's permission rules and get their permission mode
   by the rules for any subagent, and in `claude -p` the `Workflow` call itself goes
   through permission evaluation without a prompt *(workflows reference, unprobed,
@@ -247,8 +245,8 @@ shared agent definitions' model and effort metadata, the review-code skill's
 native role-selection rule, the
 hard line in your always-loaded instructions that hooks and settings take effect
 mid-session, the review-instructions skill's rule under Prefer enforcement to
-prose against proposing a Stop hook that rewrites the reply, and its rule under the
-behavioral-change evidence to run the comparison through rehearse.
+prose against proposing a Stop hook that rewrites the reply, and the word-band row
+in `~/code/corpus-evals/README.md`, which grades the `result` field.
 
 ## Writing a person into instruction files
 
