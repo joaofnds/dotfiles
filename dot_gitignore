@@ -2,3 +2,5 @@
 mise.local.toml
 /backlog
 .boris/
+
+**/.claude/settings.local.json
