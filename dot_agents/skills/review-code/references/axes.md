@@ -1,11 +1,9 @@
 # Code review: axis briefs
 
-Blocks for the `reviewer` dispatch. Paste the shared block, then the axis block for
-each axis that reviewer holds. Paste blocks whole, because a paraphrase drifts. The skill
-decides which axes run, and this file carries what each axis reads and what it
-checks.
+This file is the brief of each `reviewer` the review-code skill dispatches. Read it
+whole. You hold the shared block and the block of each axis your dispatch names.
 
-## Shared (always pasted)
+## Shared
 
 > This brief contains no assessment of the work. Form your own view from the code.
 > Each axis block you hold names the house standard for that axis. Read every file
@@ -33,10 +31,11 @@ checks.
 > run or a history you didn't read as an assumption. The author has run the suite
 > and holds the result. Run a single test only to prove or refute a finding, and
 > name the command.
-> Open your report with the standard files you read and every changed file, each
-> marked examined or not. Your verdict does not cover a file you did not examine, so
-> say so. If the change should be reworked wholesale, say so next. Name a strength
-> only when it is load-bearing and a fix might destroy it. When your axis has
+> Open your report with the axes you hold, the standard files you read, and every
+> changed file, each marked examined or not. Your verdict does not cover a file
+> you did not examine, so say so. If the change should be reworked wholesale, say so
+> next. Name a strength only when it is load-bearing and a fix might destroy it.
+> When your axis has
 > nothing to report, say "nothing found" and what you checked. That is a complete
 > answer. Do not flag: missing comments or docstrings (comments are default-zero, so
 > flag a missing comment only where its absence lets the code be silently

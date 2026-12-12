@@ -15,10 +15,6 @@ description: Runs independent review of code or configuration and disposes of ev
   goal. Implementing less than the goal asked is not a miss when the doc records
   why. A change with no card and no stated goal cannot be checked against anything,
   so ask for the goal in a line before dispatching.
-- Dispatch one native `screener` through the delegation contract, with medium assigned
-  effort and the recorded role selection, patch path, changed-file list and goal. Pass any requested single-axis scope so it
-  assigns that axis a dedicated reviewer with an effort, even when its
-  checks would not otherwise apply.
 - Run the project's suite once, with the command from the project's own manifests.
   Keep the output for the record. The reviewers do not run it. Do not give them the
   result or what worries you. A primed reviewer repeats your reading instead of
@@ -26,21 +22,21 @@ description: Runs independent review of code or configuration and disposes of ev
 
 ## One round, fresh eyes
 
-Treat the screener's axis and effort assignments as minimums because the
-author may miss risks an independent reader sees. Record a reason for any increase.
-Read [references/axes.md](references/axes.md). Dispatch one reviewer per dedicated
-axis and one for all bundled axes, with the patch, goal, shared brief, and assigned
-axis briefs pasted whole. Send the dispatches in one message so the reviewers run at
-the same time, each as a call that waits for its report, because the next step needs
-every report, and a reviewer left in the background reports in a later turn, after a
-reply that could not include its findings. Use the shared reviewer role, and pass its
-assigned high, medium or low effort on the dispatch call through the delegation
-contract. Apply explicit role overrides after the assigned effort.
-A bundled reviewer uses the highest selected effort.
-Record each skipped axis with the screener's reason. For a requested single-axis
-review, dispatch only that axis. A reviewer that reports a changed file unexamined
-has not reviewed it, so spawn a fresh reviewer with the same axes and inputs and
-those files as its scope, in the same round.
+Dispatch two fresh `reviewer`s in one message, one holding Spec, Architecture and
+Security and one holding Style, Testing and Refactoring. Keep to these two, because
+each added reviewer reads the same changed files again and each added axis takes
+attention from the others a reviewer holds. Make each dispatch a call that waits for
+its report, because the next step needs every report, and a reviewer left in the
+background reports in a later turn, after a reply that could not include its
+findings. Give each reviewer the axes it holds, the patch path, the changed-file
+list, the goal, the direction to return findings without editing files or running
+mutating commands, and the direction to read
+`~/.agents/skills/review-code/references/axes.md` whole as the rest of its brief.
+Give it that path and never your summary of the file, because a paraphrase drifts.
+For a requested single-axis review, dispatch one reviewer holding that axis. A
+reviewer that reports a changed file unexamined has not reviewed it, so spawn a
+fresh reviewer with the same axes and inputs and those files as its scope, in the
+same round.
 
 [references/wiki-checks.md](references/wiki-checks.md) holds further checks from
 the engineering wiki, grouped by axis, with the reasoning and the quotations. Read
@@ -162,11 +158,12 @@ should exist, and record the answer with the disposition.
 ## Record everything, brief the decision
 
 Every finding goes on the task's record with its severity and disposition, along
-with the suite output, the axes that ran and the ones skipped, and for each axis the
-model and effort its reviewer ran at, the standard files it read, and the changed
-files it examined. The spec reviewer's accounting of the goal, one line per
-requirement and criterion, goes on the record whole. None are dropped or folded
-into "a few minor things". Each finding
+with the suite output and, for each reviewer, the model and effort it ran at, the
+axes it held, the standard files it read, and the changed files it examined. The
+accounting of the goal under the Spec axis, one line per requirement and criterion,
+goes on the record whole. Mark each finding's line with its reviewer and the number
+that reviewer gave it, with both marks where two reports name one defect, since a
+list you renumber does not show which finding it left out. Each finding
 carries what a zero-context session needs to act on it: the place; the concrete
 failure, as a rule, spec clause, or attack path, never a preference; the trigger
 that reaches it (the caller, input, configuration, or action sequence; revert-test
@@ -175,7 +172,8 @@ nameable trigger); the simplest viable fix, where a heavier fix must cite the
 verified reason the simpler one fails; and how to verify the fix. Order worst
 first. Group notes under one no-action heading, a line each.
 
-The review ends when every finding has its disposition. A clean
+The review ends when every numbered finding of every report has its line and its
+disposition. A clean
 report is one line on the record and in the brief. An empty review of a clean diff
 is correct.
 

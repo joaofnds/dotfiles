@@ -8,6 +8,7 @@
 .agents/agents/references/dispatch-fields.md
 .agents/agents/reviewer-low.md
 .agents/agents/reviewer-medium.md
+.agents/agents/screener.md
 .agents/agents/testing-reviewer.md
 .agents/backlog-config.yml
 .agents/evals/instructions-reviewer/README.md
@@ -266,6 +267,7 @@
 .clojure/deps.edn
 .codex/agents/reviewer-low.toml
 .codex/agents/reviewer-medium.toml
+.codex/agents/screener.toml
 .config/annepro/joaofnds/config.h
 .config/annepro/joaofnds/keymap.c
 .config/claude-telemetry/README.md
@@ -365,6 +367,7 @@
 .config/tmuxinator/sucupira.yml
 .config/yabai/yabairc
 .crontab
+.gemini/config/agents/screener.md
 .gitmessage
 .kube/config.asc
 .kube/desk.yaml.asc

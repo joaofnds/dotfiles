@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="634" viewBox="0 0 680 634" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="550" viewBox="0 0 680 550" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>Review pipeline</title>
-<desc>A finished task goes through the review skill, which routes each product to the skill that owns it. For code and configuration, review-code dispatches a screener that decides per axis how much review runs and at what effort.</desc>
+<desc>A finished task goes through the review skill, which routes each product to the skill that owns it. For code and configuration, review-code dispatches two reviewers that hold three axes each.</desc>
 <style>
   .box { fill: #F5F6F7; stroke: #BDC1C6; stroke-width: 1; }
-  .teal { fill: #DAF0EC; stroke: #7FC4B8; stroke-width: 1; }
-  .amber { fill: #FBEEDA; stroke: #DDB160; stroke-width: 1; }
   .blue { fill: #E6F1FB; stroke: #8AB4E0; stroke-width: 1; }
   .purple { fill: #EDE7F8; stroke: #A990DC; stroke-width: 1; }
   .th { font-size: 14px; font-weight: 500; fill: #1A1C1E; }
@@ -44,46 +42,32 @@
 <text class="th" x="589" y="282" text-anchor="middle" dominant-baseline="central">Decisions</text>
 <text class="ts" x="589" y="302" text-anchor="middle" dominant-baseline="central">adversarial-review</text>
 
-<line class="arr" x1="281" y1="320" x2="281" y2="356" marker-end="url(#arrow)"/>
-<rect class="teal" x="186" y="356" width="190" height="56" rx="8"/>
-<text class="th" x="281" y="374" text-anchor="middle" dominant-baseline="central">Screener agent</text>
-<text class="ts" x="281" y="394" text-anchor="middle" dominant-baseline="central">opus at medium, read only</text>
+<line class="arr" x1="95" y1="320" x2="95" y2="364" marker-end="url(#arrow)"/>
+<line class="arr" x1="281" y1="320" x2="281" y2="364" marker-end="url(#arrow)"/>
+<path class="arr" d="M447 320 L447 340 L526 340 L526 364" marker-end="url(#arrow)"/>
+<path class="arr" d="M589 320 L589 340 L526 340"/>
 
-<line class="arr" x1="376" y1="384" x2="440" y2="384" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-<rect class="amber" x="440" y="348" width="150" height="72" rx="8"/>
-<text class="th" x="515" y="366" text-anchor="middle" dominant-baseline="central">Axis marked none</text>
-<text class="ts" x="515" y="386" text-anchor="middle" dominant-baseline="central">no reviewer runs</text>
-<text class="ts" x="515" y="404" text-anchor="middle" dominant-baseline="central">reason on the record</text>
+<rect class="purple" x="20" y="364" width="150" height="90" rx="8"/>
+<text class="th" x="95" y="382" text-anchor="middle" dominant-baseline="central">Reviewer</text>
+<text class="ts" x="95" y="402" text-anchor="middle" dominant-baseline="central">once, before the commit</text>
+<text class="ts" x="95" y="420" text-anchor="middle" dominant-baseline="central">host model</text>
 
-<line class="arr" x1="95" y1="320" x2="95" y2="448" marker-end="url(#arrow)"/>
-<line class="arr" x1="281" y1="412" x2="281" y2="448" marker-end="url(#arrow)"/>
-<path class="arr" d="M447 320 L447 334 L625 334 L625 448" marker-end="url(#arrow)"/>
-<path class="arr" d="M589 320 L589 334" />
+<rect class="purple" x="186" y="364" width="190" height="90" rx="8"/>
+<text class="th" x="281" y="382" text-anchor="middle" dominant-baseline="central">Two reviewers</text>
+<text class="ts" x="281" y="402" text-anchor="middle" dominant-baseline="central">three axes each, one message</text>
+<text class="ts" x="281" y="420" text-anchor="middle" dominant-baseline="central">host model</text>
 
-<rect class="purple" x="20" y="448" width="150" height="90" rx="8"/>
-<text class="th" x="95" y="466" text-anchor="middle" dominant-baseline="central">Reviewer</text>
-<text class="ts" x="95" y="486" text-anchor="middle" dominant-baseline="central">one per edited file</text>
-<text class="ts" x="95" y="504" text-anchor="middle" dominant-baseline="central">opus</text>
-<text class="ts" x="95" y="522" text-anchor="middle" dominant-baseline="central">effort high</text>
+<rect class="purple" x="392" y="364" width="268" height="90" rx="8"/>
+<text class="th" x="526" y="382" text-anchor="middle" dominant-baseline="central">Reviewer</text>
+<text class="ts" x="526" y="402" text-anchor="middle" dominant-baseline="central">one, via adversarial-review</text>
+<text class="ts" x="526" y="420" text-anchor="middle" dominant-baseline="central">host model</text>
 
-<rect class="purple" x="186" y="448" width="190" height="90" rx="8"/>
-<text class="th" x="281" y="466" text-anchor="middle" dominant-baseline="central">Reviewers</text>
-<text class="ts" x="281" y="486" text-anchor="middle" dominant-baseline="central">one per dedicated axis</text>
-<text class="ts" x="281" y="504" text-anchor="middle" dominant-baseline="central">one holding all bundled</text>
-<text class="ts" x="281" y="522" text-anchor="middle" dominant-baseline="central">opus, low to high</text>
+<path class="arr" d="M95 454 L95 478 L340 478"/>
+<path class="arr" d="M281 454 L281 478"/>
+<path class="arr" d="M526 454 L526 478 L340 478"/>
+<line class="arr" x1="340" y1="478" x2="340" y2="502" marker-end="url(#arrow)"/>
 
-<rect class="purple" x="392" y="448" width="268" height="90" rx="8"/>
-<text class="th" x="526" y="466" text-anchor="middle" dominant-baseline="central">Reviewer</text>
-<text class="ts" x="526" y="486" text-anchor="middle" dominant-baseline="central">one, via adversarial-review</text>
-<text class="ts" x="526" y="504" text-anchor="middle" dominant-baseline="central">opus</text>
-<text class="ts" x="526" y="522" text-anchor="middle" dominant-baseline="central">effort high</text>
-
-<path class="arr" d="M95 538 L95 562 L340 562"/>
-<path class="arr" d="M281 538 L281 562"/>
-<path class="arr" d="M526 538 L526 562 L340 562"/>
-<line class="arr" x1="340" y1="562" x2="340" y2="586" marker-end="url(#arrow)"/>
-
-<rect class="box" x="160" y="586" width="360" height="40" rx="8"/>
-<text class="th" x="340" y="600" text-anchor="middle" dominant-baseline="central">Session verifies and disposes every finding</text>
-<text class="ts" x="340" y="616" text-anchor="middle" dominant-baseline="central">on the card, then the brief</text>
+<rect class="box" x="160" y="502" width="360" height="40" rx="8"/>
+<text class="th" x="340" y="516" text-anchor="middle" dominant-baseline="central">Session verifies and disposes every finding</text>
+<text class="ts" x="340" y="532" text-anchor="middle" dominant-baseline="central">on the record, then the brief</text>
 </svg>
