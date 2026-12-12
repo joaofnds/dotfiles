@@ -29,8 +29,11 @@ description: Runs independent review of code or configuration and disposes of ev
 Treat the screener's axis and effort assignments as minimums because the
 author may miss risks an independent reader sees. Record a reason for any increase.
 Read [references/axes.md](references/axes.md). Dispatch one reviewer per dedicated
-axis and one for all bundled axes, in parallel, with the patch, goal, shared brief,
-and assigned axis briefs pasted whole. Use the shared reviewer role, and pass its
+axis and one for all bundled axes, with the patch, goal, shared brief, and assigned
+axis briefs pasted whole. Send the dispatches in one message so the reviewers run at
+the same time, each as a call that waits for its report, because the next step needs
+every report, and a reviewer left in the background reports in a later turn, after a
+reply that could not include its findings. Use the shared reviewer role, and pass its
 assigned high, medium or low effort on the dispatch call through the delegation
 contract. Apply explicit role overrides after the assigned effort.
 A bundled reviewer uses the highest selected effort.

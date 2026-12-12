@@ -141,6 +141,19 @@ Tool, permission, and invocation fields:
   agent at launch.
 - A sub-agent's `tools` restricts, and `disallowedTools` subtracts from inherited or
   specified tools.
+- A sub-agent other than `web-fetch` that the main conversation spawns starts in the
+  background, and its report arrives as a notification in a later turn *(sub-agents
+  reference, fetched 2026-12-12)*. A call that passed `run_in_background: false`
+  returned the report in its own result in all 14 reviewer calls in corpus-evals
+  sessions, which promptfoo launches through the Agent SDK, on CLI 2.1.345, in 289 of
+  289 calls in the desktop app, and in 327 of 340 in T3 Code, the last two counted
+  over real sessions since 2026-12-01. The reference says a desktop session cannot
+  wait while fork mode is on, which the desktop count contradicts and nothing here
+  explains. An interactive terminal session on 2.1.345 gave the Agent tool no
+  `run_in_background` field and returned `async_launched`, which the reference ties
+  to fork mode, on by default in a terminal session from 2.1.232 and elsewhere from
+  2.1.302, and turned off by `CLAUDE_CODE_FORK_SUBAGENT=0` *(probe, 2026-12-11, one
+  terminal session driven through a pty)*.
 - `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` and `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`
   cap subagents deterministically (CLI 2.1.217+, SDK `max_budget_usd`). A session with
   ultracode active is exempt from the concurrency cap. The SDK's default system prompt
