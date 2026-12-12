@@ -1,11 +1,7 @@
 {
   "agentPushNotifEnabled": true,
   "allowedMcpServers": [{ "serverName": "t3-code" }],
-  "attribution": {
-    "commit": "",
-    "pr": "",
-    "sessionUrl": false
-  },
+  "attribution": false,
   "autoCompactEnabled": true,
   "autoContinueAtUsageLimit": false,
   "autoDreamEnabled": false,
