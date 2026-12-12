@@ -16,7 +16,6 @@
   "crossSessionInbound": "accept",
   "disableAgentView": false,
   "disableAllHooks": false,
-  "disableArtifact": true,
   "disableBundledSkills": true,
   "disableClaudeAiConnectors": true,
   "disableDeepLinkRegistration": "disable",
@@ -26,6 +25,7 @@
   "effortLevel": "high",
   "emojiCompletionEnabled": false,
   "enableAllProjectMcpServers": false,
+  "enableArtifact": false,
   "enabledPlugins": {},
   "env": {
     "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
@@ -76,7 +76,6 @@
       }
     ]
   },
-  "includeCoAuthoredBy": false,
   "includeGitInstructions": false,
   "inputNeededNotifEnabled": true,
   "isolatePeerMachines": true,
@@ -166,7 +165,7 @@
   "terminalTitleFromRename": false,
   "theme": "auto",
   "tui": "fullscreen",
-  "voiceEnabled": false,
+  "voice": { "enabled": false },
   "wheelScrollAccelerationEnabled": false,
   "workflowKeywordTriggerEnabled": false,
   "worktree": {
