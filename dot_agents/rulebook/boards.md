@@ -145,8 +145,8 @@ on the card authorizes each move and any change to accepted scope.
 
 A card sits in Inbox, To Do, Shape, Build, Review, Ship, or Done. Inbox holds observations
 awaiting admission. To Do holds accepted actionable work. The other columns name
-the work the card is waiting for. A task takes only the steps that benefit it, and
-every change takes review. Review holds only a review in flight.
+the work the card is waiting for. A task takes only the steps that benefit it. Review
+holds only a review in flight.
 
 Directed work that an existing card describes stays on that card. Create a card for
 directed independent work in the column it enters. Keep implementation steps on the

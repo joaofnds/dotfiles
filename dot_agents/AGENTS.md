@@ -145,7 +145,8 @@ Clean up after yourself before every handoff:
   answer. Where the sources leave it unsettled, take your recommendation and record
   it as unsettled, the questions this section says to ask once included, since the
   direction to go on unattended answers them. Put a document that would have
-  stopped you through the adversarial-review skill. Park a stop neither settles, an
+  stopped you in front of a `reviewer` agent, with its goal and without your
+  assessment. Park a stop neither settles, an
   observation only someone else can make or a verdict that the work should end, in
   the card's notes with the exact question, and go on with the rest. Queue the
   actions the hard lines reserve for an explicit direction as the exact command on
@@ -204,9 +205,7 @@ and the judgment file in every one of those turns.
   language file beside it where the project's language has one and `core.md`
   alone where it does not, `frontend.md` on top for UI work,
   `~/.agents/rulebook/engineering.md`, and `~/.agents/rulebook/testing/00-index.md`,
-  which routes to its modules. Before the first edit to code you mean to keep, load
-  the build skill too, since it runs the TDD loop `testing/00-index.md` describes one
-  step at a time.
+  which routes to its modules.
 - Drawing or moving a module or service boundary: `~/.agents/rulebook/coupling.md`.
 - Weighing two authors' guidance against each other:
   `~/.agents/rulebook/using-the-wiki.md` under When pages disagree.
@@ -228,6 +227,14 @@ and the judgment file in every one of those turns.
   `~/.agents/skills/review-instructions/SKILL.md`.
 
 A task starts on its first job, not on all of them. For a card that is reading it.
+
+A task is done when you have observed its acceptance directly, read its diff back
+whole and changed whatever breaks a rule the files above state for it, the project's
+check is green, and what it changed is committed wherever a repository tracks it. Ask
+a `reviewer` agent for a second reading when the change is hard to undo once
+released, when untrusted input or shared data reaches it, or when part of its
+behavior is beyond what this session can observe. Give it the diff, the goal, and the
+rule files the change falls under, and leave out your assessment.
 
 Two rules bind every task, whatever files it reads:
 

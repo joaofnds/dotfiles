@@ -24,14 +24,11 @@ term when you introduce or lean on one, one term per concept.
 - **Ship**: the board column where finished work waits until it is released to its
   users and verified there. Done follows it.
 - **Handoff**: the record on a card that lets a fresh session continue the work cold.
-  Build writes one when a task finishes. The relay skill writes one when a session
-  stops partway, covering the whole session rather than the phase.
+  The relay skill writes one when a session stops partway.
 - **Position**: where the work stands now. Its opposite is the **story**, the account
   of how it got there.
 - **Closed finding**: fixed, verified, and needing no decision. An **open finding**
   needs a decision, carries a risk, or waits on an answer.
-- **Entry point**: the review skill, the one a session runs when a task's work is
-  finished. It sends each product to its reviewer and runs no review itself.
 - **Independent review**: a review whose reader is unprimed. The `reviewer` agent
   supplies this within a session, from its own fresh context. A project may
   additionally require a different session, as trunk's definition of done does for QA
@@ -45,8 +42,8 @@ term when you introduce or lean on one, one term per concept.
   keeps its own acceptance list. Distinct from a **duplicate** (one survivor, the
   other archived with a pointer) and a **rule with several instances** (one decision
   card, then dependent builds).
-- **Stage**: one column's work on one card, done by one fresh session running that
-  column's skill. Rehearse uses the same word.
+- **Stage**: one column's work on one card, done by one fresh session.
+  Rehearse uses the same word.
 - **Run**: one card carried through its stages until Done, an open question, or a
   guard.
 - **Runner**: the retired script that started a session for each stage and checked

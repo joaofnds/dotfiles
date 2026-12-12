@@ -6,7 +6,7 @@
 
 **Non-negotiables.**
 - TDD is the default workflow, not a preference.
-- Framework mocks on our own code are banned. We write Fakes.
+- Framework mocks on our own code are banned, even where the suite already uses them. We write Fakes.
 - Application-level integration and end-to-end tests reach a running application through a Harness and Driver. Focused adapter integration tests may exercise the adapter directly. Unit tests may construct behavior with real collaborators and boundary Fakes.
 - A test without readable Arrange / Act / Assert structure, or without a declarative behavior name, is not done.
 
@@ -16,7 +16,7 @@ This file is the gatekeeper. It routes you to the module that applies to what yo
 
 ## Routing: which module to read, and when
 
-Before you touch a test, identify which of these situations you are in and read the required module. A silent skip is a process defect, same as skipping a test itself.
+Before you touch a test, identify which of these situations you are in and read the required module.
 
 | Situation | Required read |
 |---|---|
@@ -39,7 +39,12 @@ Four concepts every sub-file assumes. Internalize them here; the sub-files will 
 State a short scenario list in the active task note or progress update, then turn exactly
 one item into a runnable test. Before running it, predict how and why it will fail. An
 unexpected failure means the model, test, or setup is wrong; reconcile it before
-production code. Make the *simplest* change to green, then refactor with the test as
+production code. Run the test and see it fail before you create a production file or
+change what one does, including the port, adapter or interface the test needs. A
+failure because what the test imports does not exist yet is the red for creating that
+file, and the behavior still needs a failing assertion of its own before you write
+it. A refactoring step earns no red, since it stays green. Make the *simplest* change
+to green, then refactor with the test as
 safety net. Only then choose the next scenario. Pick the green tactic by confidence:
 - **Fake it**: return a literal. The next test forces generalization.
 - **Triangulate**: a second test with different inputs forces the real abstraction.
@@ -69,23 +74,6 @@ You can max three at once; one always gives. A test with low protection *and* lo
 ## Pre-commit checklist
 
 Walk the applicable sections before calling testing work done. Test-type-specific items do not apply to every test.
-
-### Did the loop actually run
-
-Skip this section when reviewing a suite you did not write: it asks about a transcript you
-do not have.
-
-- Did I see the test fail before writing the code? Name the test and quote the line that
-  failed. When the step only creates a symbol the test names and the code does not have yet, the
-  compiler error is the red it earns. When the step changes behavior, the red is a failing
-  assertion from a run where the test compiled and the assertion fired. A refactoring step earns
-  no red at all: it stays green.
-- Where does the scenario list live? Give the path or the message holding it.
-- Did a run surprise me? Point at the prediction and at what actually happened.
-
-Point at these; don't assert them. Each one already exists as output above; cite it rather
-than recall it. If it didn't go that way, say so plainly here; an admitted skip is worth more
-than a false claim. The per-iteration form of this loop is `~/.agents/skills/build/SKILL.md` §The loop.
 
 ### Structure and naming
 - Does the test satisfy F.I.R.S.T.?

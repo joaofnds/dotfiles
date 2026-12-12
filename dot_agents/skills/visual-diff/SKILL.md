@@ -1,7 +1,7 @@
 ---
 name: visual-diff
 disable-model-invocation: true
-description: Reviews frontend commits or commit ranges with before/after screenshots, image diffs, and steps to try the changed screens. Runs only when explicitly invoked. Reviewing the code of the change is review-code.
+description: Reviews frontend commits or commit ranges with before/after screenshots, image diffs, and steps to try the changed screens. Runs only when explicitly invoked.
 ---
 
 # Visual diff

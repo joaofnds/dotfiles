@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent reviewer for a change it has never seen discussed. Reads the diff and the goal it was given, reports every finding with evidence, prescribes nothing. Dispatched by skills that need an unprimed reader (review-code, kaizen, absorb, review-instructions). It does not run on its own initiative.
+description: Independent reviewer for a change it has never seen discussed. Reads the diff and the goal it was given, reports every finding with evidence, prescribes nothing. Use it for a change that is hard to undo, that untrusted input or shared data reaches, or whose behavior the session could not fully observe.
 tools: Read, Grep, Glob, Bash
 effort: high
 ---

@@ -123,8 +123,10 @@
 .agents/rules/testing/references/test-data-builders.md
 .agents/rules/using-the-wiki.md
 .agents/rules/writing-instructions.md
+.agents/skills/adversarial-review
 .agents/skills/brainstorming/SKILL.md
 .agents/skills/brainstorming/visual-companion.md
+.agents/skills/build
 .agents/skills/discuss/SKILL.md
 .agents/skills/dispatching-parallel-agents/SKILL.md
 .agents/skills/doctrine/SKILL.md
@@ -209,10 +211,14 @@
 .agents/skills/refactor/references/catalog/split-variable.md
 .agents/skills/refactor/references/catalog/substitute-algorithm.md
 .agents/skills/research/SKILL.md
+.agents/skills/review
+.agents/skills/review-code
+.agents/skills/review-docs
 .agents/skills/review-instructions/references/corrections-log.md
 .agents/skills/review-instructions/references/corrections-rules.md
 .agents/skills/review-instructions/references/failure-modes.md
 .agents/skills/review-instructions/scripts/register-lint.sh
+.agents/skills/shape
 .agents/skills/ship/SKILL.md
 .agents/skills/stepping-away/SKILL.md
 .agents/skills/style/SKILL.md

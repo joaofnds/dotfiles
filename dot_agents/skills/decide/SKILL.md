@@ -1,6 +1,6 @@
 ---
 name: decide
-description: Settles a question the session would otherwise put up for decision, by answering it from the corpus's sources and checking the answer against an advisor briefed without it. Use it the moment a reply would ask a question. A naming stays on the shape skill's numbered list. A question the sources leave unsettled, or one the always-loaded Acting section reserves, still gets its one question, and this skill's answer is the recommendation it carries.
+description: Settles a question the session would otherwise put up for decision, by answering it from the corpus's sources and checking the answer against an advisor briefed without it. Use it the moment a reply would ask a question. A naming still gets its question, since a name is never settled alone. A question the sources leave unsettled, or one the always-loaded Acting section reserves, still gets its one question, and this skill's answer is the recommendation it carries.
 ---
 
 # Decide
@@ -19,8 +19,8 @@ is a direction, a measurement, or nothing. A question that turns on a fact a pro
 can settle is not a question. Run the probe, and the result answers.
 
 Then answer from the sources. Survey a choice between ways to build a thing the way
-the judgment file's Find the box bullet and the shape skill's Pick the approach,
-then harden it describe, removal first. Write the answer and the source it rests on
+the judgment file's Find the box bullet describes, removal first. Write the answer and
+the source it rests on
 down, on the card or in the turn's text, before the spawn call, because a session
 that reads an advisor with no position of its own adopts the advisor's, and the
 check then confirms nothing.
@@ -63,9 +63,6 @@ recommendation.
 
 One advisor. A second one given both arguments is primed by both, and two advisors
 of one model are one source counted twice.
-
-The advisor never saw the argument for the answer, so the adversarial-review gate
-still runs on a document that records it.
 
 ## Record
 

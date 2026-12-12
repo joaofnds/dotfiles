@@ -1,14 +1,14 @@
 ---
 name: architecture-audit
-description: Reviews whether a multi-component system meets its fidelity, reliability and resource goals across code, data formats and production flows. Use for a system architecture assessment. A localized failure belongs to debug, and review of a patch belongs to review-code.
+description: Reviews whether a multi-component system meets its fidelity, reliability and resource goals across code, data formats and production flows. Use for a system architecture assessment. A localized failure belongs to debug.
 ---
 
 # Architecture audit
 
 Assess the system against the user's investigative or operational goal. An audit
-produces evidence and dispositions. It does not authorize implementation. Use
-`adversarial-review` for independent judgment and finding dispositions, and add
-the system-level questions below to its mandate.
+produces evidence and dispositions. It does not authorize implementation. For
+independent judgment, give a `reviewer` agent the audit and its goal without your
+assessment, with the system-level questions below in its brief.
 
 ## Establish the contract
 

@@ -10,8 +10,7 @@ Architectural Principles & Layering.
   ways, a phrase everyone works around, a correction an expert made in passing, and
   take their answer into the model before the next round, because a model built
   alone encodes the modeler's guess where the domain had an answer, and a model
-  shown to them finished gets approved instead of modeled. The glossary side of
-  this is in the shape skill under Settle the language. *(See: knowledge-crunching,
+  shown to them finished gets approved instead of modeled. *(See: knowledge-crunching,
   making-implicit-concepts-explicit)*
 - **The model and the code are one thing.** A change to the model changes the code
   that expresses it, and a change the code forces on the model goes back to the

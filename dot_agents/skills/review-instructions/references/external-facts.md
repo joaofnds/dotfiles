@@ -87,27 +87,24 @@ Load limits and delivery:
 - The `Read` tool returns the full file on every call, a repeat read of an unchanged
   file included, with no already-loaded note *(DOT-101: read-redelivery)*. A rule that
   tells a session to reopen a file therefore delivers the words again, not a pointer.
-- A skill's description did not make Sonnet 5 invoke it. Four sessions that ran a
-  build or a shaping with "use it when a task's work is finished and before anything
-  is called done" in the listing never invoked the skill, while a closing line in the
-  body of the running skill did, five of five *(probe, `claude-sonnet-5` on 2.1.261,
-  DOT-59)*. On Opus 5.5 at `--effort high` the review ran in all five sessions that
-  reached that line, one of which could not read the board rules and gave the build
-  skill's next step as its reason *(DOT-101: fire-code-1, fire-code-2, fire-code-3,
-  fire-mixed-2, fire-shape-2)*. With the line cut, both code builds still ran the
-  review, one quoting the board rules' "every change takes review" and one moving the
-  card to Review "per the board rules", so the description alone is unmeasured on
-  Opus 5.5 *(DOT-101: nolines-code-1, nolines-code-2)*. A build whose only change was
-  a skill file stopped before the line, at review-instructions' evidence gate, which
-  needs `claude` runs the probe's permissions refused *(DOT-101: fire-skill-2)*. Every
-  Opus 5.5 session that ran the review invoked the router with `Skill` and then the
-  skill it routed to, seven of seven, while DOT-59's code builds went straight to the
-  code reviewer's skill, three of three, though the corpus also changed between the
-  runs. The delivery skill, which the global read table names by path, was opened with
-  `Read` in all seven builds that used it, and review-instructions, which the table
-  names by path and a hard line names as a skill, was invoked with `Skill` in all four
-  that used it. Re-check on a model release, with the board rules' review sentence
-  also cut from the description-only arm.
+- A skill's description did not make Sonnet 5 invoke it. Four sessions with "use it
+  when a task's work is finished and before anything is called done" in the listing
+  never invoked that skill, while a closing line in the body of the skill the session
+  was running did, five of five *(probe, `claude-sonnet-5` on 2.1.261, DOT-59)*. On
+  Opus 5.5 at `--effort high` the skill ran in all five sessions that reached that
+  line *(DOT-101: fire-code-1, fire-code-2, fire-code-3, fire-mixed-2, fire-shape-2)*.
+  With the line cut it still ran in both sessions, which gave a sentence of the board
+  rules as their reason, so the description alone is unmeasured on Opus 5.5 *(DOT-101:
+  nolines-code-1, nolines-code-2)*. A session whose only change was a skill file
+  stopped before the line, at review-instructions' evidence gate, which needs
+  `claude` runs the probe's permissions refused *(DOT-101: fire-skill-2)*. Every Opus
+  5.5 session that ran the skill invoked it with `Skill` and then the skill it
+  routed to, seven of seven. The delivery skill, which the global read table
+  names by path, was opened with `Read` in all seven sessions that used it, and
+  review-instructions, which the table names by path and a hard line names as a
+  skill, was invoked with `Skill` in all four that used it. The skills these probes
+  watched have since been removed. Re-check on a model release, with a skill no
+  other instruction names.
 - Auto memory is on by default, per-project, machine-local, and never loaded into a
   non-fork subagent.
 - Session transcripts live at

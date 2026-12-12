@@ -76,8 +76,8 @@ back to a fresh spawn.
 ## What a report is worth
 
 A sub-agent's report is a claim, not evidence. Re-run a finding's load-bearing
-evidence, the grep, the read, the count, before acting on it, and doubly so when
-the finding becomes an edit. A sub-agent's account of itself, what shape it is,
+evidence, the grep, the read, the count, before acting on it. A sub-agent's account
+of itself, what shape it is,
 what its prompt says, what the harness did to it, is unobservable from inside and
 carries no weight at all. Settle those from outside, by reading on-disk state from
 a different process.

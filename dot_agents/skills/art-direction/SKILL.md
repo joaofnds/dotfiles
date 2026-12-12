@@ -28,7 +28,7 @@ records the behavior under Harness mechanics.
 
 Where the brief does not pin down the product, the audience, and the page's single job,
 ask for what is missing. Where what comes back still leaves the work itself undecided,
-rather than only its look, that is the shape skill's to settle first. Do not invent
+rather than only its look, settle that first. Do not invent
 product scope. A preference already confirmed for this work is direction, and so are the
 subject's own materials, its instruments, its artifacts, and its vocabulary. They are
 what make a direction specific rather than plausible.

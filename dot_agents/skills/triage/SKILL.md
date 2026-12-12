@@ -1,7 +1,7 @@
 ---
 name: triage
 disable-model-invocation: true
-description: Prunes a board to the work that serves the product's user or speeds up building and shipping it, archives the captures that do neither, proposes the accepted cards to cut, and names the next card. Runs only on direction, per board. Detailed design belongs to shape.
+description: Prunes a board to the work that serves the product's user or speeds up building and shipping it, archives the captures that do neither, proposes the accepted cards to cut, and names the next card. Runs only on direction, per board.
 argument-hint: "[inbox|full]"
 ---
 

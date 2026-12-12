@@ -1,13 +1,14 @@
 ---
 name: remediation-plan
-description: Turns an audit or set of cross-component findings into a complete execution plan with acceptance evidence, dependency order and a durable progress record. Use when a future orchestrator must remediate the whole set across sessions or compactions. Shape owns an individual task's design.
+description: Turns an audit or set of cross-component findings into a complete execution plan with acceptance evidence, dependency order and a durable progress record. Use when a future orchestrator must remediate the whole set across sessions or compactions.
 ---
 
 # Remediation plan
 
 Preserve the outcome of every finding while choosing work that removes its cause.
-Use `shape` for an unresolved package design and `review-docs` for independent
-review of the completed plan. This skill owns coverage and the execution contract
+Settle an unresolved package design before planning around it, and give the completed
+plan to a `reviewer` agent with its goal and without your assessment. This skill owns
+coverage and the execution contract
 across packages, not a second build or board workflow.
 
 ## Reconcile the complete input
@@ -86,8 +87,8 @@ outside the sequence instead of turning them into detours.
 ## Close the planning work
 
 Have independent review challenge coverage, assumptions, contract compatibility,
-dependency cycles and the evidence needed to claim completion. Dispose of its
-findings under the owning review workflow. Check IDs and links mechanically, then
+dependency cycles and the evidence needed to claim completion. Check IDs and links
+mechanically, then
 test whether a fresh reader can recover the next action from the record alone.
 That probe does not establish reliable behavior over a real long-running session.
 

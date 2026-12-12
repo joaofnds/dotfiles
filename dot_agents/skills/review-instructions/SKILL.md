@@ -154,7 +154,7 @@ when to use it, and what goes elsewhere. It loads in every session, so it stays 
 and how the skill works stays in the body, which only a session that invoked it reads.
 State when to use it as a condition in the life of the work, "before anything is
 called done", never as a hand-off from another skill or a place in the board's flow,
-"the review skill sends documents here after the build". A session reads the listing
+"another skill sends documents here when it finishes". A session reads the listing
 while doing the work, so a condition in the work matches what it is doing and a place
 in the flow does not. Where on-demand material goes unread, sharpen the trigger before
 inlining it. A skill never says when a card moves or which column it moves to. The
@@ -191,7 +191,7 @@ a session check that?" inside the rule.
 a CI gate could enforce a rule, because the guard removes a possibility that prose
 only asks the reader to avoid. Never offer a hook or a settings change as the guard,
 because a session never writes hooks or settings. Put the trigger in the skill that
-runs the phase, build's Finish or shape's handoff, or leave the rule in prose. The
+runs the phase, or leave the rule in prose. The
 kaizen skill owns the one exception, a hook proposed for an explicit go-ahead when no
 other change answers a defect. Never propose a Stop hook that rewrites the reply or
 an agent that rewrites it, whatever the defect, and leave the rewrite to the typed

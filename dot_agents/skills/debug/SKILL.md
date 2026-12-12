@@ -67,4 +67,4 @@ says the cause is unsettled. Finish the card under the board's investigation pol
 When the direction authorizes only finding the cause, record the answer against
 that question's acceptance. Keep proposed fixes separate. When it includes fixing,
 shape the fix with the confirmed cause, evidence, and reproduction as its first
-test. Continue into build only when the fix is settled and authorized.
+test. Build the fix only when it is settled and authorized.

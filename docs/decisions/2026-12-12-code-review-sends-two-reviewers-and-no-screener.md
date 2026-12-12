@@ -1,6 +1,7 @@
 # Code review sends two reviewers and no screener
 
-Status: accepted, 2026-12-12.
+Status: superseded on 2026-12-12 by
+[a session reviews its own work, and the stage skills are removed](2026-12-12-a-session-reviews-its-own-work-and-the-stage-skills-are-removed.md).
 
 ## Context
 

@@ -50,8 +50,8 @@ than writing it forward as settled.
 
 ## Before it is done
 
-Run the adversarial-review skill against the reproduction, the causal chain, the
-ruled-out causes, and every confirmed-versus-hypothesis label. A finding that breaks
+Give a `reviewer` agent the reproduction, the causal chain, the ruled-out causes,
+and every confirmed-versus-hypothesis label, without your assessment. A finding that breaks
 the cause reopens the investigation. Do not write around it.
 
 Attach the document to the defect's card, creating one where none exists.

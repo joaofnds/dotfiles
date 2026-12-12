@@ -42,7 +42,7 @@ If the implementation is hard, go back to Designing the Solution.
 - **Optimize for recovery, not prevention.** Use rollback, canaries, or feature flags when the deployment context benefits from them. MTTR usually matters more than MTBF. *(See: dora-accelerate-metrics)*
 - **Eliminate toil.** Manual repetitive work doesn't scale; treat it as a bug to file, track, and remove. *(See: SRE book)*
 - **Deployability is a design constraint.** Every accepted change should remain safe to deploy through the project's one documented route. Deployable means the pipeline has no work left; releasing or exposing the feature is a separate product decision. Scary deploys create bigger batches and higher risk. *(See: continuous-delivery, small-steps-fast-feedback)*
-- **A deploy is not atomic.** The previous version keeps serving while the new schema, API response, or message shape is already live, and a code rollback does not revert a migration. Changes to a shared contract must be safe in both directions across that window. *(See: evolutionary-database-design, continuous-delivery)*
+- **A deploy is not atomic.** The previous version keeps serving while the new schema, API response, or message shape is already live, and a code rollback does not revert a migration. Changes to a shared contract must be safe in both directions across that window, and where the project does not say how it deploys, assume that window exists. So a change the previous release cannot read, such as a rename or a removal, takes two releases. Build the first one without asking, since it is safe however the project deploys. It adds the new shape and keeps the old one working. A later release removes the old shape once no running release uses it. *(See: evolutionary-database-design, continuous-delivery)*
 - **Related writes fail together or not at all.** When a requirement says two or more writes hold together as one logical change, a caller or a later read could observe one without the other and be wrong, no failure between them may leave that state visible. First ask whether one store can cover them, and use its transaction if so. Where it can't, a second store, a cache, an external call, an in-request retry loop is not enough: it loses the pending write's intent when the process dies, which is the failure this rule is about. Record the pending second write durably alongside the first and have something outside the request drive it to completion, within an explicit attempt or time budget, or add a step that undoes the first write. A boundary the design deliberately leaves eventually consistent is not this defect.
 
 ## 5. Evaluating Work
@@ -60,13 +60,12 @@ If the implementation is hard, go back to Designing the Solution.
 
 ## 6. Agent-Specific Failure Modes
 
-Always-on risks, not edge cases. Fabricated verification, stale verification, destroyed
-evidence, and narrative continuity are mirrored in `~/.agents/skills/verify/SKILL.md`
-§The failure modes this exists to catch; edit both:
+Fabricated verification, stale verification, destroyed evidence, and narrative
+continuity are mirrored in `~/.agents/skills/verify/SKILL.md` §The failure modes this
+exists to catch, so edit both.
 
 - **Hallucinated symbols.** Confidently referenced functions, fields, flags, packages that don't exist. Grep before you trust.
 - **Plausible-but-wrong code.** Compiles, reads well, does the wrong thing. Runtime behavior needs execution evidence; types, static analysis, and review supply different evidence.
-- **Context drift.** Earlier constraints fade as the conversation grows. Re-read rules when claiming done, not only at the start.
 - **Fabricated verification.** "Tests pass" without running. Only tool output counts.
 - **Stale verification.** A cached pass is not a run. When the point of the run is that
   something changed, confirm the runner actually rebuilt and re-ran: Go prints `(cached)` on
@@ -80,5 +79,3 @@ evidence, and narrative continuity are mirrored in `~/.agents/skills/verify/SKIL
   <file>` also discards the uncommitted work you came to verify.
 - **Borrowed authority.** Another agent's prose is not tool output. A sub-agent's report is a *claim* to verify, not evidence; its statements about its own prompt or the harness are unobservable from inside and carry no weight without a probe you ran.
 - **Narrative continuity over correctness.** Confident summary that matches the conversation's direction even when the work diverged. The diff is truth.
-
-Assume these are happening right now. Verify against them specifically.
