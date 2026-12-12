@@ -158,11 +158,9 @@ Capture and admission.
 
 Fix in the session what `~/.agents/rulebook/ownership.md` makes the active task's
 own work, since that work stays within the active card's authorization and never
-becomes a card. Capture only what that file leaves to capture. When an iteration's
-stage left such work behind, move the card back to that stage's column, a backward
-move the guard exempts, and step it again. An Inbox card whose work a session then
-fixes is absorbed. Append its evidence and the fix's commit to the active card and
-archive it with a pointer, never marking it Done.
+becomes a card. Capture only what that file leaves to capture. An Inbox card whose
+work a session then fixes is absorbed. Append its evidence and the fix's commit to
+the active card and archive it with a pointer, never marking it Done.
 
 Search for the same outcome before creating a card. Append new evidence to its
 existing card. Capture a separate incidental need in Inbox with the symptom or

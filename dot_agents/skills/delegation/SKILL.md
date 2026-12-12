@@ -32,19 +32,8 @@ commands in that brief.
 
 ## Model
 
-An iterate stage receives an `ITERATE_ROLE_SELECTION` receipt containing the
-requested stage selection and raw role overrides. Read the shared role definition
-for its assigned effort before dispatch.
-
-Start with `requestedAgent` and replace its effort with the assignment, if present.
-Replace that entire selection with the role's agent tuple when supplied, including
-removing effort when the tuple omits it. Apply role model and effort fields last.
-Preserve any target-supported assignment through this order. Omitted fields use
-the native entry point's configured defaults, which can include role metadata.
-Record omitted requests as omitted and effective settings only when observed.
-
-Outside iterate, inherit this host's provider and model unless the typed direction
-selects another. Keep assigned role effort unless explicitly overridden. Where the
+Inherit this host's provider and model unless the typed direction selects another.
+Keep the effort a role's definition assigns unless explicitly overridden. Where the
 selection is open, use a smaller model for mechanical retrieval, a middle model for
 a bounded analysis, and the parent's model for an independent judgment. Record the
 choice and its basis. Shared metadata never selects another provider.
@@ -61,9 +50,9 @@ provider policy overrides conflicting shared pins and forbids automatic fallback
 
 Continue a completed agent for clarification or recovery within the same role when
 the harness supports it. Refresh changed code, card state, and user steering before
-it acts. Use the runner's resume policy for stage sessions. Start fresh when context
-is stale or continuation is unsupported. An independent assessment needs a fresh
-reviewer, so never resume the author into that role.
+it acts. Start fresh when context is stale or continuation is unsupported. An
+independent assessment needs a fresh reviewer, so never resume the author into that
+role.
 
 ## Recovering a truncated report
 
