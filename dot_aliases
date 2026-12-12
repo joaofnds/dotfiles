@@ -9,6 +9,9 @@ alias y='yazi'
 alias cm='chezmoi'
 alias rgfi='rg -Fi'
 alias pingcc='claude --print --safe-mode --no-session-persistence --model haiku --system-prompt "Reply exactly: OK" --tools "" <<<"ok"'
+# With fork mode on, a terminal session's sub-agents run in the background and it
+# cannot wait for one. An agent's own shell keeps the default.
+[ -z "$CLAUDECODE" ] && alias claude='CLAUDE_CODE_FORK_SUBAGENT=0 claude'
 alias applynix='sudo darwin-rebuild switch --flake ~/.config/nix'
 alias linknix='sudo ln -sfn /nix/var/nix/profiles/system /run/current-system'
 
