@@ -55,7 +55,7 @@ Language-specific preferences for TypeScript projects. Read the generic `core.md
   move to standard decorators, which emit no such metadata.)
 
 ## 5. Testing
-- **Native Tooling**: When choosing, prefer native modules like `node:test` and `node:assert/strict` over a heavy runner. This is the default for a new suite, not a mandate to fight an existing one: where no repo `AGENTS.md` names a runner, the runner the suite already uses wins for new tests in it. A second runner alongside the first is worse than either choice. Jest or Japa when the project mandates them.
+- **Native Tooling**: For a new suite, prefer native modules like `node:test` and `node:assert/strict` over a heavy runner. Keep an existing suite on its runner, since a second runner beside the first is worse than either.
 - **No spy/mock frameworks**: Strictly avoid `jest.fn()` or `vi.fn()` for domain logic dependencies. Author explicit, custom Fake implementations instead (e.g., a `FakeHTTPService` that captures an array of requests and pops predefined responses).
 - Reset shared Fakes in lifecycle hooks; keep one-test state local.
 
