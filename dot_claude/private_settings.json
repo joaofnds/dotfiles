@@ -121,6 +121,7 @@
       }
     }
   },
+  "precomputeCompactionEnabled": false,
   "preferredNotifChannel": "notifications_disabled",
   "prefersReducedMotion": true,
   "promptSuggestionEnabled": false,
