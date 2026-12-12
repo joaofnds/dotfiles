@@ -40,17 +40,13 @@ two callers do this at once and stay safe").
 reasonable; depending as heavily on this week's version of your own schema is a
 different risk at the same coupling strength. The judgment is a claim about the
 dependency's *rate of change*, not the coupling's shape, so never assert it from the
-code alone: cite an observed change history
+code alone. Cite an observed change history
 (`git log --since='1 year ago' --oneline -- <path>`) or state the stability assumption
-as an assumption. It governs the five spatial types; temporal coupling is judged on
-whether the assumption can be violated.
-
-**The threshold.** A path first committed before that one-year window and changed in at
-most two commits inside it is stable. Drop the coupling finding and record the count. A
-path failing either half keeps the finding, with the count as its evidence. An external
-or historyless target keeps the finding, labeled with the stability assumption it rests on. An empty
-log is not evidence of stability. Never apply this threshold to temporal coupling. Judge
-that on whether the ordering or interleaving assumption can be violated.
+as an assumption. A history shows stability only where the path is older than the window
+and changed rarely inside it. A path younger than the window, or a target whose history
+you cannot read, keeps its finding, labeled with the assumption it rests on. Never apply
+this test to temporal coupling. Judge that on whether the ordering or interleaving
+assumption can be violated.
 
 Golden rule: **tighten what's stable, loosen what's uncertain.** The coupling that
 actually hurts is the unstable, unintended, or invisible kind.
