@@ -21,6 +21,8 @@ term when you introduce or lean on one, one term per concept.
   style sets.
 - **Record**: where the detail of the work lives when it leaves the reply: the commit,
   the card, or the document.
+- **Ship**: the board column where finished work waits until it is released to its
+  users and verified there. Done follows it.
 - **Handoff**: the record on a card that lets a fresh session continue the work cold.
   Build writes one when a task finishes. The relay skill writes one when a session
   stops partway, covering the whole session rather than the phase.
@@ -47,8 +49,8 @@ term when you introduce or lean on one, one term per concept.
   column's skill. Rehearse uses the same word.
 - **Run**: one card carried through its stages until Done, an open question, or a
   guard.
-- **Runner**: the script outside the harness that starts each stage's session, reads
-  the card between stages, and applies the guards.
+- **Runner**: the retired script that started a session for each stage and checked
+  the card between stages.
 - **Harness**: the agent program a session runs in, which hosts a model and the tools
   it acts through. Each harness starts, reports, resumes and finishes sessions in its
   own way.
@@ -61,15 +63,15 @@ term when you introduce or lean on one, one term per concept.
   the goal, with proposed admissions presented as one batch.
 - **Deferred work**: work withheld from execution until reconsideration, with a
   recorded next check date and, where relevant, an observable return event.
-- **Goal**: what a board's open work is judged against, stated in the board's priority doc, doc-0. Triage orders the queue by it and reflect judges each increment against it.
+- **Goal**: what a board's open work is judged against, stated in the GitHub project README. Triage orders the queue by it and reflect judges each increment against it.
   Changing it is a decision the loop does not make for itself.
 - **Milestone**: one increment of the goal, named by what becomes possible when it
   is Done, holding only the cards that produce it. A board carries several, explicitly ordered
   in the priority doc, which names the current one. Due dates record deadlines.
 - **Iteration**: one accepted card carried through its required stages by a
   supervisor. Intake, selection, and reflection are separate activities.
-- **Reflection doc**: the dated doc the reflect step leaves on the board, through the
-  backlog CLI: the Coaching Kata's five questions answered, one verdict on the goal
+- **Reflection doc**: the dated wiki page the reflect step links from the issue. It holds
+  the Coaching Kata's five questions answered, one verdict on the goal
   (on track, adjust, or pivot), proposed planning changes, and kaizen candidates.
   Reflect proposes; the next triage applies.
 - **Bet**: a planning commitment to a card, with what will be observable about the

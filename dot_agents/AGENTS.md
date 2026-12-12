@@ -38,7 +38,12 @@ Each of these was crossed once, and the damage was real. They are not judgment c
 - Push, deploy, release, file issues, create branches or worktrees, or rewrite
   published history only when the instruction to do it was typed into this session,
   through the project's documented route. Each one is visible outside this machine
-  and is not yours to start.
+  and is not yours to start. In the private repository joaofnds/boards, which holds
+  the task boards, you may file, edit, comment on, label, link, close and reopen
+  issues, create and change projects, and push the wiki without a typed instruction
+  or an ask, while the board rules decide what goes there. Everything else there
+  still needs a typed instruction, including any change to the repository's own
+  contents, which stay empty so documents live in the wiki, and a force push.
 - Never edit the harness's hooks or settings, or their chezmoi sources, unless
   the instruction to do it was typed into this session. Such edits take effect
   mid-session, so a session that writes them changes the rules it is running
@@ -192,8 +197,8 @@ the judgment file and the whole code row, tests included. A React component adds
 the frontend file. A build that writes code over twelve turns names the code row
 and the judgment file in every one of those turns.
 
-- Reading a card, selecting or proposing backlog work, or any backlog command or
-  card move: `~/.agents/rulebook/backlog-board.md`.
+- Reading or updating a card, a project ticket, or a board, or selecting or proposing
+  work: `~/.agents/rulebook/boards.md`.
 - Writing or reviewing code, tests included: `~/.agents/rulebook/coding-style/core.md`, the
   language file beside it where the project's language has one and `core.md`
   alone where it does not, `frontend.md` on top for UI work,
@@ -238,8 +243,9 @@ Bad news first, unsoftened. Name the verdict: proceed or stop.
 
 ## Where things live
 
-- Independent work is tracked on the backlog board (`backlog` CLI). Its conventions are
-  `~/.agents/rulebook/backlog-board.md`.
+- Track independent work in the project's issue tracker when you can organize in it,
+  or on a personal board in `joaofnds/boards` otherwise, as
+  `~/.agents/rulebook/boards.md` describes.
 - Every project keeps a glossary of its domain terms, `GLOSSARY.md` at the root
   unless the project already has one elsewhere. Put in it the words of the field
   the software serves, the ones that exist whether or not the software does, and keep

@@ -11,7 +11,7 @@ next step. It writes one doc and nothing else on the board.
 
 ## Read before judging
 
-Read the board's goal and current sequence in the priority doc, doc-0, and the
+Read the board's goal and current sequence in the project README, along with the
 milestone the card belongs to. Without a goal, write the reflection doc with only
 that finding and stop, since nothing else can be judged.
 
@@ -75,10 +75,9 @@ already ran inside build.
 
 ## The record
 
-Create the doc through the backlog CLI, titled "reflection: <card id>". A file
-written by hand under the docs directory has no id and the CLI does not list it.
-Attach it and commit it before you return, because the doc is the whole of what this
-run leaves and the session that started you may not run again.
+Create the doc where `~/.agents/rulebook/boards.md` puts documents, titled
+"reflection: <card id>". Publish it and link it on the issue before you return,
+because the session that started you may not run again.
 
 The reply is the brief. It carries the verdict, the next bet, and what can be gone
 and seen. Everything else stays on the doc.

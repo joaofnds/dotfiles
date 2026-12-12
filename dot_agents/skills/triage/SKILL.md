@@ -11,19 +11,20 @@ Leave a board where every open card either changes what the product's user sees,
 waits for, or pays, or removes friction the team meets building, testing, shipping,
 or deploying it. Archive the captures that fail and propose cutting the accepted
 cards that fail. Judge the pass by whether each verdict's reason holds against its
-card, never by how many cards go. Work through the `backlog` CLI under
-`~/.agents/rulebook/backlog-board.md`, and change no code.
+card, never by how many cards go. Work through `gh` as
+`~/.agents/rulebook/boards.md` says, and change no code.
 
 ## Scope
 
 `inbox` takes the Inbox cards and every `deferred` card whose next check is due or
 missing or whose recorded event has happened. `full`, or no argument, takes every
-open card. A card that arrives during the pass waits for the next one.
+open card. A card that arrives during the pass waits for the next one. Check open
+issues without a project using Boards on GitHub in the board rules.
 
-Read doc-0 for the goal, the milestone, and the card sequence. Read every reflection
-doc newer than the last triage doc. Archive a card one proposes to close when it fails
-the keep test, and put their other proposals on the reply's list. Without a goal in doc-0, judge by
-the keep test alone and put the missing goal first on the list.
+Read the project README for the goal, the milestone, and the card sequence. Read every
+reflection newer than the last triage document. Archive captures proposed for closure
+when they fail the keep test, and put the other proposals on the reply's list. Without
+a goal in the README, judge by the keep test alone and put the missing goal first.
 
 Before the first verdict, create the pass's doc titled `Triage <mode> <YYYY-MM-DD>`,
 so reflect and the next pass find the newest by that title. List in it every card in
@@ -41,7 +42,7 @@ Keep a card when one of these holds:
   than once, or a build, test, release, or deploy step that is still slow or broken.
   A missing check counts only when a defect already got past it to a user. Its reason
   quotes where the friction showed.
-- An open accepted card depends on it, or a card in doc-0's sequence cannot proceed
+- An open accepted card depends on it, or a card in the project README's sequence cannot proceed
   without it.
 
 A card whose text records a consequence a user meets in normal use, a hole a hostile
@@ -66,14 +67,14 @@ description. An excerpt or a summary of a card is not its text. Every reason quo
 the card: for a keep, the line that shows which test holds, and for an archive, the
 line that rules the card out where one does. Read code only where one look settles
 the claim the verdict turns on, such as whether the feature still exists. Never
-reproduce a card to archive it, since `backlog task restore` undoes an archive and a
+reproduce a card to archive it, since reopening the issue undoes an archive and a
 need that was cut wrongly comes back as a capture the next time a session meets it.
 
 ## Apply
 
-Archive each failing capture with `backlog task archive` after its row is on the doc
-and one note on the card gives the verdict, the reason, and the doc. Re-read its
-status just before, since another session may have taken it during the pass. Never
+Archive each failing capture after its row is on the doc and one comment gives the
+verdict, the reason, and the doc. Re-read its status just before, since another
+session may have taken it during the pass. Never
 archive a card an open accepted card lists as a dependency, and never edit an
 accepted card's dependencies, since either changes accepted work. When that card
 fails the rest of the keep test, its item on the reply's list also offers dropping
@@ -93,17 +94,18 @@ A kept capture stays in Inbox and goes on the reply's admission list with its
 proposed outcome. A kept deferred card whose wait has ended loses the `deferred`
 label, and one whose wait still stands gets a new next check.
 
-## Next card and doc-0
+## Next card and project README
 
-The next card is doc-0's next agreed card. Name each blocked card of the sequence,
-the next one included, under Next action with the decision it needs, and leave its
+The next card is the next one agreed in the project README. Name each blocked card
+of the sequence, the next one included, under Next action with the decision it needs,
+and leave its
 line in the sequence as it is. When the sequence
 is exhausted, propose on the reply's list the kept card whose delay costs a user or
 the team most. Put one queue line on the doc with the next card, its bet (the
 observation it should produce toward the goal and how to see it), and its budget,
 the recorded one or a bound marked as proposed.
 
-Rewrite every line of doc-0 the board contradicts, such as a Done card shown as
+Rewrite every line of the project README the board contradicts, such as a Done card shown as
 pending, a Next action naming finished work, or a pending count or open question
 about a card the pass archived. Cut every other line down to the plan as it stands
 now, and each Planning authority entry down to the fields the board rules' Project

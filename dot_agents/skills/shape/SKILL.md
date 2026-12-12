@@ -1,6 +1,6 @@
 ---
 name: shape
-description: Turns a request or backlog task into something a fresh session could build from. Use before building anything whose scope or meaning is not yet clear. A failure whose cause is unknown goes to debug first.
+description: Turns a request or card into something a fresh session could build from. Use before building anything whose scope or meaning is not yet clear. A failure whose cause is unknown goes to debug first.
 ---
 
 # Shape

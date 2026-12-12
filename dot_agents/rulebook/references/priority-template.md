@@ -1,9 +1,3 @@
----
-id: doc-0
-title: 00 Priority
-type: other
----
-
 # Project priorities
 
 ## North Star

@@ -30,6 +30,7 @@
 .agents/evals/instructions-reviewer/results/2026-08-17-case-3.md
 .agents/evals/instructions-reviewer/results/2026-08-21-case-4.md
 .agents/review-checklist.md
+.agents/rulebook/backlog-board.md
 .agents/rulebook/doctrine.md
 .agents/rules/backlog-board.md
 .agents/rules/coding-style-frontend.md
