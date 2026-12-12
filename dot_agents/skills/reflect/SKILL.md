@@ -17,12 +17,10 @@ that finding and stop, since nothing else can be judged.
 
 Read the card whole: its description, any bet recorded on it or in the newest
 triage doc's queue line, its acceptance list with the evidence
-that checked each item, its handoff (what changed, what became possible and is not
-wired, what was observed and what was not), its review record, and the commits it
-names. A run that stopped short of Done may lack the handoff, the review record,
-or the commits. Say which are missing and judge from what is there. Without a bet,
-answer question 1 from the acceptance list and say no bet was recorded. A directly
-selected card needs no bet.
+that checked each item, its final summary, and the commits it names. A run that
+stopped short of Done may lack the summary or the commits. Say which are missing and
+judge from what is there. Without a bet, answer question 1 from the acceptance list
+and say no bet was recorded. A directly selected card needs no bet.
 
 Then look once yourself. Run the read-only check or open the screen the card's
 observations name, so the actual condition is what you saw and not what the card
@@ -42,7 +40,7 @@ from the record above.
    and your own look. Where the bet and the observation differ, say how.
 3. What obstacles stand between here and the goal, and which one is next? Name what
    the run met (a stopped step, a budget that ran out, a stand-in for the goal, a
-   defect found) and what the handoff says became possible.
+   defect found).
 4. What is the next step, and what do you expect from it? Start with the agreed
    next card and the observation it should produce. A proposed departure names the
    evidence that warrants it and the work it displaces. This is a proposal for the
@@ -70,8 +68,8 @@ and the observation it targets), a card to close (what overtook it), a split, a
 reorder, a dependency. Reflect moves no card, so that triage, the session that
 moves cards, applies the proposals with the whole board in view. A process defect,
 something the corpus should have prevented, is one line naming the moment, for
-kaizen. A structural opportunity in the code is one line, since the refactoring pass
-already ran inside build.
+kaizen. A structural opportunity in the code is one line, since the after-task
+refactoring pass already ran.
 
 ## The record
 

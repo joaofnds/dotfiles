@@ -1,8 +1,7 @@
 # Coupling
 
 A vocabulary for naming coupling and deciding which of it to accept. Read it when a
-design draws or moves a module or service boundary, and when a review's architecture
-axis names coupling.
+design draws or moves a module or service boundary, and when a review names coupling.
 
 **Where these cures conflict with `core.md`, `core.md` wins.** This file
 names the trade; it does not authorize a new default.
@@ -96,11 +95,10 @@ During design, only the stability question above applies. Reporting into a revie
 naming a type is not automatically a finding:
 
 - **Does it reduce to a catalog smell?** Developmental coupling is usually Shotgun
-  Surgery or Divergent Change; functional is usually Duplicated Code; incidental is
-  often Insider Trading, Message Chains, or Feature Envy; temporal reduces to none:
-  report it directly. Use these names to decide what to withhold, never to report:
-  name the coupling type, keep the boundary claim. If the refactoring track names the
-  same sites, its mechanics become the Fix and yours is dropped in arbitration.
-- **Semantic coupling is yours.** No other lens covers it.
+  Surgery or Divergent Change. Functional is usually Duplicated Code. Incidental is
+  often Insider Trading, Message Chains, or Feature Envy. Report such a site once.
+  Name the coupling type, keep the boundary claim, and take the fix from the smell's
+  refactoring in `refactoring/00-index.md`. Temporal and semantic coupling reduce to
+  no smell, so report them directly.
 - **Is the target stable?** If so, the coupling is a design choice, not a defect; say
   so and move on.

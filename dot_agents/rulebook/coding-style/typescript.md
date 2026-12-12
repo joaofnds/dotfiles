@@ -50,9 +50,8 @@ Language-specific preferences for TypeScript projects. Read the generic `core.md
   `@Inject` site, and in both modules' `imports` when the cycle is module-level; both forms are already
   in use here. Never with a new token constant.
   (Verified against `tsc` 6.0.3 emit: `design:paramtypes` is `Object` at `@Inject`
-  positions, which is why an interface-typed parameter needs a token at all. A clean
-  panel run is not evidence this rule is unneeded. Re-check on a TypeScript major or a
-  move to standard decorators, which emit no such metadata.)
+  positions, which is why an interface-typed parameter needs a token at all. Re-check
+  on a TypeScript major or a move to standard decorators, which emit no such metadata.)
 
 ## 5. Testing
 - **Native Tooling**: For a new suite, prefer native modules like `node:test` and `node:assert/strict` over a heavy runner. Keep an existing suite on its runner, since a second runner beside the first is worse than either.
