@@ -86,11 +86,10 @@ never section numbers, since numbers go stale when sections move.
 paragraph you deleted was never judged, only spared. Ask of it what you asked of the
 paragraph. Ask of every line whether the agent would err without it. Cut a
 line restating defaults, standard conventions, or what is readable from the code,
-because a bloated file buries the rules that matter. Models self-verify,
-self-correct, and delegate unprompted, so instructing what already happens only
-adds cost. Settle a disagreement about whether a line is a no-op by running the
-document, since it is a fact about the model rather than a matter of argument.
-Delete a failing sentence whole, never trimming its words.
+because a bloated file buries the rules that matter. Settle a disagreement about
+whether a line is a no-op by running the document, since it is a fact about the
+model rather than a matter of argument. Delete a failing sentence whole, never
+trimming its words.
 
 **Keep the house delta.** Keep a line encoding a deliberate choice a capable model
 will not make unprompted, however strict it reads. Keep the rule and cut what
