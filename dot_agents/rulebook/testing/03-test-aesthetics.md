@@ -339,6 +339,11 @@ or Object Mother only after repeated setup demonstrates the need.
 
 Tests should read at the domain level, not the framework level. Every driver method, harness helper, Fake seed method, Builder verb, and custom assertion is a word in your domain DSL. The test body says *what* happens; *how* is in the vocabulary.
 
+Declare each helper function, Fake, Stub class, and Builder in its own file among the
+project's test utilities, even when one test file uses it, so the test file holds only its
+tests and the reader stays on the behavior while the helpers grow. A value stays in the
+test file that reads it.
+
 ```
 [BAD]: reads like a transport log
     response1 = agent.post("/auth/register", body={ email: "ada@x.com", password: "p4ss" })

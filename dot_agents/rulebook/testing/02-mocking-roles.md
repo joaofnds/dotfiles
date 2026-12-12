@@ -131,8 +131,7 @@ owned port. Extract it, adapter-wrap the library, and fake the port.
 ## 4. Fakes are first-class production-style code
 
 A reusable, stateful Fake is production-style test code: give it a named type and share
-it where several tests use the seam. A one-test constant Stub may remain local; do not
-promote every canned value into a class.
+it where several tests use the seam. Do not promote every canned value into a class.
 
 A shared stateful Fake satisfies all of:
 
