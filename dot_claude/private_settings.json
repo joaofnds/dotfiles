@@ -65,6 +65,18 @@
   "feedbackDrafts": "off",
   "feedbackSurveyRate": 0,
   "fileCheckpointingEnabled": true,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\": {\"hookEventName\": \"UserPromptSubmit\", \"additionalContext\": \"A reply with no tool call ends the turn, and the work stops until someone writes back. While the direction still owes work you can do, end the turn only when the next step needs an answer only the reader can give. These endings stop work the reader wanted done: a summary that announces the next step instead of taking it, an offer to carry on unless the reader prefers otherwise, a list of decisions none of which blocks the rest, and a report written because a milestone is done or the turn has run long. When you find yourself writing one, take the next step instead, with any status note as one sentence in the same message as that tool call.\"}}'"
+          }
+        ]
+      }
+    ]
+  },
   "includeCoAuthoredBy": false,
   "includeGitInstructions": false,
   "inputNeededNotifEnabled": true,
