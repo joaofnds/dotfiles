@@ -62,6 +62,15 @@ Load limits and delivery:
   and a cross-level contradiction stays live in context.
 - Nested `CLAUDE.md` files load on demand when files in their directory are read, not
   at launch.
+- With the built-in `agents-md` plugin's `instructionFiles` option set to
+  `claude-md-and-agents-md`, a file named `AGENTS.md` loads when a file below its
+  directory is read, a copy kept as review evidence included. Reading a rulebook file
+  under `sweep/reviews/<id>/evidence/before/dot_agents/` injected the September
+  snapshot of `dot_agents/AGENTS.md` one directory above it, and reads there injected
+  nothing once the snapshots were renamed `AGENTS.md.txt` *(probe, 2026-12-12)*. A
+  read three directories below `dot_agents/AGENTS.md` injected it under the label
+  "tool.call hook additional context" *(probe, 2026-12-14, CLI 2.1.346)*. Name a copy
+  kept only as evidence so the harness does not load it.
 - Every `.md` file under `.claude/rules/` loads at launch at `.claude/CLAUDE.md`
   priority, subdirectories included, and symlink targets too except in the project
   case below. A rule with `paths:` frontmatter loads on a matching read instead and is
@@ -253,8 +262,8 @@ again each time the work returns to it, which rests on the `Read` entry, the rel
 skill's transcript pointer, the relay and prompt skills' lists of effort levels, the
 shared agent definitions' model and effort metadata, the
 hard line in your always-loaded instructions that hooks and settings take effect
-mid-session, the review-instructions skill's rule under Prefer enforcement to
-prose against proposing a Stop hook that rewrites the reply, and the word-band row
+mid-session, the review-instructions skill's rule under Prefer a guard to prose
+against proposing a Stop hook that rewrites the reply, and the word-band row
 in `~/code/corpus-evals/README.md`, which grades the `result` field.
 
 ## Writing a person into instruction files
@@ -288,6 +297,14 @@ Prompting, and Migrating), fetched 2026-09-28, and the Opus 5.5 ones, fetched
 not to think rest on Prompting Claude Fable 5 and Prompting Claude Opus 5, fetched
 2026-08-27.
 
+- **Boosters and prescribed steps.** The vendor's harness guidance says to give "the
+  goal, the reasons behind it, and completion criteria", to "avoid prescribing steps
+  unless their order or completeness matters", to "avoid boosters (IMPORTANT, MUST,
+  CRITICAL) and scripted reasoning" and set effort instead, and to "avoid redundant
+  verification instructions or intermediate quality review steps" *(claude.dev/blog/unhobbling-agent-harnesses,
+  primary text fetched 2026-12-14)*. Vendor-asserted, with the vendor's own benchmark.
+  Measured here on Opus 5.5 for the steps claim alone, in the figures of commit
+  `13851385`, where a statement of when a task is done replaced three stage skills.
 - **Rules telling the model not to think** increase tag leakage; remove them, and
   avoid naming thinking tags: the effective general form is "Do not include internal
   or system XML tags in your response." Vendor-asserted mechanism, no measurement,
