@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+usage() {
+	cat <<'USAGE'
+usage: chezmoi-jsondiff [target...]
+
+Shows what `chezmoi apply` would change in JSON targets, with keys sorted on
+both sides so that reordered keys do not show up as changes. The left side is
+the file on disk, the right side is what chezmoi would write.
+
+With no target, diffs every modified .json target that `chezmoi status` lists.
+
+  chezmoi-jsondiff
+  chezmoi-jsondiff ~/.claude/settings.json
+USAGE
+}
+
+modified_json_targets() {
+	chezmoi status 2>/dev/null | awk '$2 ~ /\.json$/ { print ENVIRON["HOME"] "/" $2 }'
+}
+
+sorted_current() {
+	if [ -e "$1" ]; then
+		jq -S . "$1"
+	fi
+}
+
+# Both sides are read before diffing, so that a file jq cannot parse fails the
+# target instead of showing up as an empty side of the diff.
+diff_target() {
+	local current desired
+	current=$(sorted_current "$1") || return 2
+	desired=$(chezmoi cat "$1" | jq -S .) || return 2
+	diff -u \
+		--label "$1 (current)" \
+		--label "$1 (chezmoi)" \
+		<(printf '%s\n' "$current") \
+		<(printf '%s\n' "$desired")
+}
+
+# diff exits 1 when the sides differ, which is the expected outcome here, so
+# only a target that could not be read fails the run.
+diff_all() {
+	local status=0
+	for target in "$@"; do
+		diff_target "$target" || [ "$?" -eq 1 ] || status=1
+	done
+	return "$status"
+}
+
+case "${1-}" in
+-h | --help)
+	usage
+	exit 0
+	;;
+esac
+
+if [ "$#" -eq 0 ]; then
+	mapfile -t targets < <(modified_json_targets)
+else
+	targets=("$@")
+fi
+
+if [ "${#targets[@]}" -eq 0 ]; then
+	echo 'chezmoi-jsondiff: no modified JSON targets' >&2
+	exit 0
+fi
+
+diff_all "${targets[@]}" | delta
