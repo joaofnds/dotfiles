@@ -62,10 +62,9 @@ the exact moment is too narrow. A change covering cases no shared cause connects
 is too broad. A finding that fails verification is recorded on the card with its
 disproof. A disagreement is reported unresolved, and so is a run in which the
 witness refutes every finding, because the interested party is then the only judge.
-Rank the mechanism as `~/.agents/rulebook/continuous-improvement.md` §Root Cause and PDCA
-does, since the defect shows the sentence alone did not hold. A hook or a settings
-change is never written by a session, only proposed, and only when no other change
-answers the defect. Say that in the proposal.
+Prefer a mechanism the system enforces to another sentence, since the defect shows the
+sentence alone did not hold. A hook or a settings change is never written by a session,
+only proposed, and only when no other change answers the defect. Say that in the proposal.
 
 Every proposal waits for an explicit go-ahead on its exact replacement text, since the
 global file's hard lines reserve instruction edits for a typed direction. Once one
