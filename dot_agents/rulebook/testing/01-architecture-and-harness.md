@@ -139,7 +139,7 @@ A Harness for application-level tests is responsible for:
 1. Boot the full DI graph using the *real* module: the same wiring production uses.
 2. Expose a Driver (see Drivers, below) for talking to the system.
 3. Expose the managed-dependency isolation controls the suite uses.
-4. Expose a static `setup(options)` constructor and an instance `teardown()`: the names this section's rules, the Managed-dependency isolation section, and `00-index.md`'s checklist call.
+4. Expose a static `setup(options)` constructor and an instance `teardown()`: the names this section's rules and the Managed-dependency isolation section call.
 
 Rough shape:
 
