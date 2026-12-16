@@ -32,6 +32,14 @@ class EvidenceHandoffTest(unittest.TestCase):
     def digest(self, name):
         return hashlib.sha256((self.root / name).read_bytes()).hexdigest()
 
+    def make_removal(self):
+        for name in ("control", "spread"):
+            (self.root / name).write_text(name + "\n")
+        self.manifest["kind"] = "removal"
+        del self.manifest["original_failure"]
+        self.manifest["governed"] = ["cache-removed", "commit-names-rejected"]
+        self.manifest["runs"][0].update(positive_control="control", spread="spread")
+
     def run_handoff(self):
         path = self.root / "evidence.json"
         path.write_text(json.dumps(self.manifest))
@@ -57,6 +65,53 @@ class EvidenceHandoffTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("new convention", result.stdout)
+
+    def test_emits_a_removal_with_its_governed_outcomes_control_and_spread(self):
+        self.make_removal()
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(str(self.root / "control"), result.stdout)
+        self.assertIn(str(self.root / "spread"), result.stdout)
+        self.assertIn("cache-removed, commit-names-rejected", result.stdout)
+        self.assertIn("exceeds the recorded spread", result.stdout)
+
+    def test_rejects_a_removal_run_without_its_positive_control(self):
+        self.make_removal()
+        del self.manifest["runs"][0]["positive_control"]
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("positive_control", result.stderr)
+
+    def test_rejects_a_removal_run_without_its_spread(self):
+        self.make_removal()
+        del self.manifest["runs"][0]["spread"]
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("spread", result.stderr)
+
+    def test_rejects_a_removal_that_names_no_governed_outcome(self):
+        self.make_removal()
+        self.manifest["governed"] = []
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("governed", result.stderr)
+
+    def test_rejects_a_removal_that_names_a_governed_outcome_twice(self):
+        self.make_removal()
+        self.manifest["governed"] = ["cache-removed", "cache-removed"]
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("governed", result.stderr)
 
     def test_rejects_a_repair_without_its_original_failure(self):
         del self.manifest["original_failure"]

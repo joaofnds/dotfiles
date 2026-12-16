@@ -21,6 +21,16 @@ def artifact(record, key, root):
     return path
 
 
+def outcomes(record):
+    governed = record.get("governed")
+    if (not isinstance(governed, list) or not governed
+            or any(not isinstance(name, str) or not name.strip() for name in governed)
+            or len(set(governed)) != len(governed)):
+        raise ValueError("governed must list the distinct outcomes the removed text produces")
+
+    return governed
+
+
 def frozen(record, key, root):
     entry = record.get(key)
     if not isinstance(entry, dict):
@@ -40,12 +50,13 @@ def handoff(manifest_path, current):
 
     root = manifest_path.parent
     kind = text(manifest, "kind")
-    if kind not in ("repair", "convention"):
-        raise ValueError("kind must be repair or convention")
+    if kind not in ("repair", "convention", "removal"):
+        raise ValueError("kind must be repair, convention or removal")
 
     request = artifact(manifest, "request", root)
     criteria = frozen(manifest, "criteria", root)
     failure = artifact(manifest, "original_failure", root) if kind == "repair" else None
+    governed = outcomes(manifest) if kind == "removal" else None
     baseline = frozen(manifest, "baseline", root)
     candidate = frozen(manifest, "candidate", root)
     if current.read_bytes() != candidate.read_bytes():
@@ -78,6 +89,12 @@ def handoff(manifest_path, current):
         observed.add(target)
         evidence.append(f"For {target} under {harness}, inspect recorded inputs at {delivered}, "
                         f"raw baseline output at {old_output}, and raw candidate output at {new_output}.")
+        if kind == "removal":
+            control = artifact(run, "positive_control", root)
+            spread = artifact(run, "spread", root)
+            evidence.append(f"For {target}, read the baseline sessions at {control}, which must show the "
+                            f"removed text reaching the model and producing each governed outcome, and the "
+                            f"spread between two runs of one arm at {spread}.")
 
     missing = set(targets) - observed
     if missing:
@@ -86,6 +103,10 @@ def handoff(manifest_path, current):
     original = f"Read the original rejected reply or failure at {failure}."
     if kind == "convention":
         original = "This is a new convention, so no original failure is required."
+    if kind == "removal":
+        original = (f"This removal governs {', '.join(governed)}. Judge it by those outcomes, never by a "
+                    "score pooled over every outcome, and count it as tested only where the loss that "
+                    "would decide it exceeds the recorded spread.")
 
     standard = Path(__file__).resolve().parents[1] / "SKILL.md"
     return "\n".join([

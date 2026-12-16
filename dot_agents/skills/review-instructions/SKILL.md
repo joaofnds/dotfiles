@@ -236,16 +236,27 @@ even where a check catches its name.
 
 ## Evidence and review
 
-Follow these in order for a change meant to alter what sessions do.
+Follow these in order for a change meant to alter what sessions do, and for a cut
+meant to leave it unchanged.
 
 1. Before drafting, fill [assets/evidence.json](assets/evidence.json) on the task's
    record with the requested outcome and fixed pass criteria, as `repair` with the
-   original failure or `convention` for a new requirement. Paths resolve from that
-   manifest.
+   original failure, `convention` for a new requirement, or `removal` for a cut,
+   with the outcomes the removed text produces in `governed`, and on each run the
+   baseline sessions that show it producing them in `positive_control` and the
+   spread between two runs of one arm in `spread`. Paths resolve from that manifest.
 2. Compare the exact candidate with the current instructions under the target models
    and harness, in `~/code/corpus-evals` through promptfoo. Its README holds the
    recipe, and its Limits section what it cannot carry. Preserve the condition that
-   produced the failure, adding a case when none holds it. Keep each session's
+   produced the failure, adding a case when none holds it. For a removal, keep a case
+   in which the removed text decides the outcome. Run the baseline on it first and
+   read in its transcripts that the text reached the model and produced each
+   governed outcome, since a case passed whether or not the text reached the model
+   cannot show the loss. Before the comparison, fix the loss you would act on, run
+   one arm twice to measure the spread between its runs, and run enough sessions
+   that the loss exceeds that spread, because a loss inside the spread reads as
+   noise. Judge a removal by its governed outcomes, since a score pooled over every
+   outcome hides their loss among outcomes the cut never reaches. Keep each session's
    transcript, and read in it which instructions and input reached the model, since
    a launch command does not prove what it received. Keep the criteria fixed across
    revisions and the raw outputs, failures included. Repeat a case when variation
@@ -262,7 +273,8 @@ Follow these in order for a change meant to alter what sessions do.
    review of the text proceeds with the missing evidence named.
 4. Accept the change only when the candidate meets the criteria on each target. A
    repair also improves the rejected behavior against a baseline that reproduces it
-   on affected targets, and preserves behavior on targets that already pass.
+   on affected targets, and preserves behavior on targets that already pass. A
+   removal keeps each governed outcome its baseline produced.
    Missing, mixed, or failing evidence leaves it unproved, and an unproved candidate
    stays out of the live instructions unless an explicit direction authorizes a
    trial. "Test in use" names that trial and its re-check trigger, never a passing
