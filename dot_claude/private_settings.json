@@ -6,6 +6,16 @@
   "autoContinueAtUsageLimit": false,
   "autoDreamEnabled": false,
   "autoMemoryEnabled": false,
+  "autoMode": {
+    "hard_deny": [
+      "$defaults",
+      "Git Identity Override: Setting or overriding the git author or committer identity by any route, such as git config user.name or user.email, git -c user.name=... or user.email=..., git commit --author, or the GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL, GIT_COMMITTER_NAME or GIT_COMMITTER_EMAIL environment variables, because a commit keeps that name in every repository it reaches. Commits use the identity git already has configured. The one exception is a repository the agent itself created under /tmp in this session, whose commits never leave it."
+    ],
+    "environment": [
+      "$defaults",
+      "**Task boards**: The private GitHub repository joaofnds/boards holds the owner's task boards. Filing, editing, commenting on, labeling, linking, closing and reopening its issues, changing its projects, and pushing its wiki are routine writes the owner's instructions authorize."
+    ]
+  },
   "autoScrollEnabled": false,
   "awaySummaryEnabled": false,
   "companyAnnouncements": [],
@@ -80,7 +90,7 @@
   "permissions": {
     "additionalDirectories": ["~/code/backlog/boards"],
     "allow": ["mcp__claude-in-chrome"],
-    "defaultMode": "bypassPermissions",
+    "defaultMode": "auto",
     "deny": [
       "Agent(isolation:worktree)",
       "Artifact",
