@@ -40,7 +40,7 @@ log are all yours from the moment you see them.
 
 A defect already on a card is yours to fix in this session when its fix fits,
 whoever filed the card, and then close that card as the board rules say for a card
-whose work a session fixes. Leave a card in Build or Review under another session's
+whose work a session fixes. Leave a card in Doing under another session's
 name to that session, and name the card and its owner in the reply. Only a fix that
 does not fit waits for admission. A sub-agent sent to read or review owns none of
 this.

@@ -16,8 +16,9 @@ card, never by how many cards go. Work through `gh` as
 
 ## Scope
 
-`inbox` takes the Inbox cards and every `deferred` card whose next check is due or
-missing or whose recorded event has happened. `full`, or no argument, takes every
+`inbox` takes the Inbox cards, every `deferred` card whose next check is due or
+missing or whose recorded event has happened, and every Blocked card, which goes back
+to To Do once the wait its comment names is over. `full`, or no argument, takes every
 open card. A card that arrives during the pass waits for the next one. Check open
 issues without a project using Boards on GitHub in the board rules.
 
@@ -81,7 +82,7 @@ fails the rest of the keep test, its item on the reply's list also offers droppi
 the dependency. A
 failing accepted card, in To Do or a later column, entered on a typed decision, so
 it goes on the reply's list as a proposed cut, all of them in one item. A held card,
-in Build or Review with an assignee, belongs to its session, so append the verdict
+in Doing with an Owner, belongs to its session, so append the verdict
 to its notes and change nothing but its notes.
 
 Merge a duplicate capture by appending its unique evidence to the survivor's notes,
@@ -108,8 +109,7 @@ the recorded one or a bound marked as proposed.
 Rewrite every line of the project README the board contradicts, such as a Done card shown as
 pending, a Next action naming finished work, or a pending count or open question
 about a card the pass archived. Cut every other line down to the plan as it stands
-now, and each Planning authority entry down to the fields the board rules' Project
-direction names. Move what you cut, such as how a session spent its time or what it
+now. Move what you cut, such as how a session spent its time or what it
 checked, into the notes of the card it concerns, or onto the pass's doc when it
 concerns no card. Leave the North Star, focus, milestones, and the card sequence's
 cards and order as they are.

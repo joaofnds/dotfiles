@@ -30,8 +30,3 @@ for returning to the blocked card.>
 ## Deferred directions
 
 <Postponed outcomes, reasons, and reconsideration conditions. Link existing cards.>
-
-## Planning authority
-
-<One entry per user-approved change to the goal, order, or plan, with the fields the
-board rules' Project direction names.>
