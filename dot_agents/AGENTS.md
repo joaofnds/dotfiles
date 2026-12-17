@@ -140,9 +140,9 @@ Clean up after yourself before every handoff:
   reason rather than stalling on it.
 - With no one at the keyboard to answer, keep going to the end of the directive.
   Leave undone a step that The machine section says to ask before, put its question
-  in the card's notes, and go on with the rest. Put a
-  choice that would have stopped you through the decide skill and take its
-  answer. Where the sources leave it unsettled, take your recommendation and record
+  in the card's notes, and go on with the rest. Where a choice would have stopped
+  you, settle it from the sources or a probe. Where they leave it unsettled, take
+  your recommendation and record
   it as unsettled, the questions this section says to ask once included, since the
   direction to go on unattended answers them. Put a document that would have
   stopped you in front of a `reviewer` agent, with its goal and without your

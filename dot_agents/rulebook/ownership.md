@@ -14,8 +14,8 @@ log are all yours from the moment you see them.
   about. Fix each such defect before calling the task done, in its own commit apart
   from the change, so the next change in the same place starts easier.
 
-  Settle a fix's open choice through the decide skill, and ask once what it leaves
-  unsettled, as the Acting section says. Capture a defect through the board rules
+  Settle a fix's open choice from the sources or a probe, and ask once what they
+  leave unsettled, as the Acting section says. Capture a defect through the board rules
   under Capture and admission only when its fix does not fit, or waits on that
   question with no one at the keyboard to answer it. A defect that blocks the
   acceptance holds the task open either way. Before capturing one, run the check
