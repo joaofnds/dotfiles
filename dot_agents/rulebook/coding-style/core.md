@@ -110,11 +110,17 @@ dependency *cycle* it produces is still reportable.
   gets, and a direct call left in place has to be found and changed once a test needs
   control. A timer is anything that schedules work for later. That dependence is the
   need the port rule under Infrastructure & Adapters waits for, whether or not a test
-  has asked for a Fake yet. Whichever task first injects each of them into a project
-  also adds a lint or architecture check that fails any direct call to the replaced
-  global outside the real implementation that wraps it, because one direct call
-  escapes the tests' control without failing any test. Production wiring uses the real
-  collaborator, and tests use a deterministic Fake.
+  has asked for a Fake yet. Whichever task first injects each of them into a project also
+  replaces every other direct call to the replaced global outside the real implementation
+  that wraps it, because a direct call left in place escapes the tests' control without
+  failing any test. The program's wiring hands in the real collaborator, and tests hand in
+  a deterministic Fake. The class that uses it never builds its own in a default argument
+  or a factory method, because a class that can fall back to the real one uses it wherever
+  a caller leaves the argument out, and no test fails. Put a rule about elapsed time, such
+  as a cooldown or an expiry, in a class of its own that takes the clock, and pass that
+  object to the code the rule gates, because the arithmetic of start, duration and elapsed
+  is then written and tested once and the gated code only asks whether the rule is in
+  force.
 - **Probe / instrumentation pattern when needed.** Introduce a `Probe` port only when
   business-level observability must remain independent of an adapter. Keep generic
   infrastructure telemetry at the adapter boundary.
