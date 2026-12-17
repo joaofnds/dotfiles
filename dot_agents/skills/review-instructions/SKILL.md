@@ -249,10 +249,17 @@ meant to leave it unchanged.
    and harness, in `~/code/corpus-evals` through promptfoo. Its README holds the
    recipe, and its Limits section what it cannot carry. Preserve the condition that
    produced the failure, adding a case when none holds it. For a removal, keep a case
-   in which the removed text decides the outcome. Run the baseline on it first and
-   read in its transcripts that the text reached the model and produced each
-   governed outcome, since a case passed whether or not the text reached the model
-   cannot show the loss. Before the comparison, fix the loss you would act on, run
+   for each rule the cut removes in which that rule decides the outcome, since a rule
+   no case grades stays untested whatever the other cases show. Run the baseline on
+   those cases first and read in their transcripts that the text reached the model
+   and produced each governed outcome, since a case passed whether or not the text
+   reached the model cannot show the loss. Where the baseline never read the text,
+   as happens to text behind a pointer, record that rule as untested, or build a case
+   in which a session reaches the text without the prompt naming it. Before the
+   comparison runs, read the grader's reason for each governed outcome the baseline
+   fails, and where the grader held a reply to more than the case's rubric says,
+   correct the rubric, since that misreading lowers both arms and hides the loss.
+   Before the comparison, fix the loss you would act on, run
    one arm twice to measure the spread between its runs, and run enough sessions
    that the loss exceeds that spread, because a loss inside the spread reads as
    noise. Judge a removal by its governed outcomes, since a score pooled over every
