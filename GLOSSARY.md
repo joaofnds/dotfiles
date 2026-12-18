@@ -10,6 +10,11 @@ term when you introduce or lean on one, one term per concept.
   by, the refactoring pass and catalog, the wikis, the board, ownership, continuous
   improvement. The source for that knowledge. The global instructions compress it
   and the skills route to it.
+- **Taste**: what this house holds to be good work, its standards, preferences,
+  boundaries and quality bars. A line of taste changes only on a significant gain
+  in following it.
+- **Choreography**: the steps, checklists, dispatch and report forms that carry the
+  work out. Unlike taste, it is cut whenever a cut loses no governed outcome.
 - **Read table**: the list in the global instructions that names, for each kind of
   work, the rule files a session reads in the turn it does that work.
 - **Code row**: the read table's entry for writing or reviewing code: `core.md`, the

@@ -26,7 +26,7 @@ def outcomes(record):
     if (not isinstance(governed, list) or not governed
             or any(not isinstance(name, str) or not name.strip() for name in governed)
             or len(set(governed)) != len(governed)):
-        raise ValueError("governed must list the distinct outcomes the removed text produces")
+        raise ValueError("governed must list the distinct outcomes the changed text governs")
 
     return governed
 
@@ -50,13 +50,13 @@ def handoff(manifest_path, current):
 
     root = manifest_path.parent
     kind = text(manifest, "kind")
-    if kind not in ("repair", "convention", "removal"):
-        raise ValueError("kind must be repair, convention or removal")
+    if kind not in ("repair", "convention", "removal", "taste"):
+        raise ValueError("kind must be repair, convention, removal or taste")
 
     request = artifact(manifest, "request", root)
     criteria = frozen(manifest, "criteria", root)
     failure = artifact(manifest, "original_failure", root) if kind == "repair" else None
-    governed = outcomes(manifest) if kind == "removal" else None
+    governed = outcomes(manifest) if kind in ("removal", "taste") else None
     baseline = frozen(manifest, "baseline", root)
     candidate = frozen(manifest, "candidate", root)
     if current.read_bytes() != candidate.read_bytes():
@@ -95,6 +95,11 @@ def handoff(manifest_path, current):
             evidence.append(f"For {target}, read the baseline sessions at {control}, which must show the "
                             f"removed text reaching the model and producing each governed outcome, and the "
                             f"spread between two runs of one arm at {spread}.")
+        if kind == "taste":
+            spread = artifact(run, "spread", root)
+            significance = artifact(run, "significance", root)
+            evidence.append(f"For {target}, read the spread between two runs of one arm at {spread} "
+                            f"and the significance test on the per-session outcomes at {significance}.")
 
     missing = set(targets) - observed
     if missing:
@@ -107,6 +112,11 @@ def handoff(manifest_path, current):
         original = (f"This removal governs {', '.join(governed)}. Judge it by those outcomes, never by a "
                     "score pooled over every outcome, and count it as tested only where the loss that "
                     "would decide it exceeds the recorded spread.")
+    if kind == "taste":
+        original = (f"This changes taste graded as {', '.join(governed)}. Accept it only where, on each "
+                    "target and each of those outcomes, the candidate follows the taste better than the "
+                    "baseline by more than the recorded spread and at p < 0.05. A tie or a loss keeps "
+                    "the baseline.")
 
     standard = Path(__file__).resolve().parents[1] / "SKILL.md"
     return "\n".join([

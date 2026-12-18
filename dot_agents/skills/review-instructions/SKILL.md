@@ -94,14 +94,15 @@ cut it. Where the rule asks for judgment, prose is that mechanism and the verdic
 "test in use".
 
 **Keep what the model would not do unprompted.** Ask of every line whether a session
-would err without it. Keep a line encoding a deliberate choice of this house,
-however strict it reads, and cut what surrounds it: choreography,
+would err without it. Keep a line encoding a deliberate choice of this house, its
+taste, however strict it reads, and cut what surrounds it: choreography,
 anticipated-failure sermons, persuasion aimed at the author. Cut a line restating a
 default, a standard convention, or what a lookup shows, such as scripts, flags,
 layout, or `--help` output, because the copy goes stale where the original cannot.
 Keep what no lookup reveals: the unwritten convention, the reason behind a choice,
 the pitfall no config states. Whether a line is a no-op is a fact about the model,
-so settle a disagreement about it by running the document. What the model does
+so settle a disagreement about it by running the document, and for a line of taste,
+by the bar Evidence and review sets for it. What the model does
 unprompted changes every release, so check the current guidance before calling a
 rule redundant, and read what this machine was observed to do in
 [references/external-facts.md](references/external-facts.md), where each entry
@@ -248,15 +249,21 @@ meant to leave it unchanged.
 
 1. Before drafting, fill [assets/evidence.json](assets/evidence.json) on the task's
    record with the requested outcome and fixed pass criteria, as `repair` with the
-   original failure, `convention` for a new requirement, or `removal` for a cut,
+   original failure, `convention` for a new requirement, or `removal` for a cut of choreography,
    with the outcomes the removed text produces in `governed`, and on each run the
    baseline sessions that show it producing them in `positive_control` and the
-   spread between two runs of one arm in `spread`. Paths resolve from that manifest.
+   spread between two runs of one arm in `spread`. Fill it as `taste`, never
+   `removal`, for a cut or change to a line of taste, as defined below, with the
+   taste outcomes its graders grade in `governed`, and on each run the `spread` and
+   the significance test on the per-session outcomes in `significance`. Split a cut
+   that touches both into one manifest per kind, since one bar cannot judge both.
+   Paths resolve from that manifest.
 2. Compare the exact candidate with the current instructions under the target models
    and harness, in `~/code/corpus-evals` through promptfoo. Its README holds the
    recipe, and its Limits section what it cannot carry. Preserve the condition that
-   produced the failure, adding a case when none holds it. For a removal, keep a case
-   for each rule the cut removes in which that rule decides the outcome, since a rule
+   produced the failure, adding a case when none holds it. For a removal or a taste
+   change, keep a case for each rule it removes or changes in which that rule
+   decides the outcome, since a rule
    no case grades stays untested whatever the other cases show. Run the baseline on
    those cases first and read in their transcripts that the text reached the model
    and produced each governed outcome, since a case passed whether or not the text
@@ -269,8 +276,8 @@ meant to leave it unchanged.
    Before the comparison, fix the loss you would act on, run
    one arm twice to measure the spread between its runs, and run enough sessions
    that the loss exceeds that spread, because a loss inside the spread reads as
-   noise. Judge a removal by its governed outcomes, since a score pooled over every
-   outcome hides their loss among outcomes the cut never reaches. Keep each session's
+   noise. Judge a removal or a taste change by its governed outcomes, since a score
+   pooled over every outcome hides their change among outcomes it never reaches. Keep each session's
    transcript, and read in it which instructions and input reached the model, since
    a launch command does not prove what it received. Keep the criteria fixed across
    revisions and the raw outputs, failures included. Repeat a case when variation
@@ -289,7 +296,17 @@ meant to leave it unchanged.
 4. Accept the change only when the candidate meets the criteria on each target. A
    repair also improves the rejected behavior against a baseline that reproduces it
    on affected targets, and preserves behavior on targets that already pass. A
-   removal keeps each governed outcome its baseline produced.
+   removal keeps each governed outcome its baseline produced. Cut or change a line
+   of taste only when, on each target and each taste outcome its graders grade, the
+   candidate follows it better than the baseline, by a gain larger than the spread
+   and significant at p < 0.05 on the per-session outcomes. Keep the baseline on a
+   tie or a loss, since the line also holds the taste in cases no grader
+   reaches, and a tie buys nothing to pay for that risk. Taste is what this house
+   holds to be good work: its standards, preferences, boundaries and quality bars.
+   Choreography, the steps, checklists, dispatch and report forms that carry the
+   work out, stays under the removal bar above. A rewrite that keeps a taste line's
+   rule, reason, scope and force intact, as Changing a file requires, changes only
+   its wording and needs no run.
    Missing, mixed, or failing evidence leaves it unproved, and an unproved candidate
    stays out of the live instructions unless an explicit direction authorizes a
    trial. "Test in use" names that trial and its re-check trigger, never a passing

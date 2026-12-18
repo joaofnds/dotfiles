@@ -40,6 +40,14 @@ class EvidenceHandoffTest(unittest.TestCase):
         self.manifest["governed"] = ["cache-removed", "commit-names-rejected"]
         self.manifest["runs"][0].update(positive_control="control", spread="spread")
 
+    def make_taste(self):
+        for name in ("spread", "significance"):
+            (self.root / name).write_text(name + "\n")
+        self.manifest["kind"] = "taste"
+        del self.manifest["original_failure"]
+        self.manifest["governed"] = ["no-trigger-rules", "fakes-over-mocks"]
+        self.manifest["runs"][0].update(spread="spread", significance="significance")
+
     def run_handoff(self):
         path = self.root / "evidence.json"
         path.write_text(json.dumps(self.manifest))
@@ -112,6 +120,45 @@ class EvidenceHandoffTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1)
         self.assertIn("governed", result.stderr)
+
+    def test_emits_a_taste_change_with_its_graded_taste_spread_and_significance(self):
+        self.make_taste()
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(str(self.root / "spread"), result.stdout)
+        self.assertIn(str(self.root / "significance"), result.stdout)
+        self.assertIn("no-trigger-rules, fakes-over-mocks", result.stdout)
+        self.assertIn("p < 0.05", result.stdout)
+        self.assertIn("A tie or a loss keeps the baseline", result.stdout)
+
+    def test_rejects_a_taste_run_without_its_significance(self):
+        self.make_taste()
+        del self.manifest["runs"][0]["significance"]
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("significance", result.stderr)
+
+    def test_rejects_a_taste_run_without_its_spread(self):
+        self.make_taste()
+        del self.manifest["runs"][0]["spread"]
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("spread", result.stderr)
+
+    def test_rejects_a_taste_change_that_names_no_graded_taste(self):
+        self.make_taste()
+        self.manifest["governed"] = []
+
+        result = self.run_handoff()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unverified: governed", result.stderr)
 
     def test_rejects_a_repair_without_its_original_failure(self):
         del self.manifest["original_failure"]
