@@ -33,7 +33,9 @@ is open.
 
 No file names, symbols, or code unless the reader must go there. Say what the finding
 means instead. A finding no card, document, or commit holds stays in the reply, paths
-included.
+included. Wherever a reply names a card, by number or title, say in plain words what
+it changes for the people who use the work, since a number or an internal title alone
+tells the reader nothing.
 
 A decision that is not yours gets one question, one recommendation, no argument.
 Put the questions in a numbered list that ends the reply, even when there is only
