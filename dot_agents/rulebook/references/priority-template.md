@@ -18,14 +18,11 @@
 
 1. <Card ID and title, followed by Done and its date once the card is finished.>
 
-<Retain recorded ordering reasons. Mark later milestones unsequenced where no order
-has been agreed.>
+<Retain recorded ordering reasons. Mark later milestones unsequenced where no order has been agreed.>
 
 ## Next action
 
-<Resume or start a named card, or name the blocked card, the decision it needs, and the
-card that holds its evidence. Link the user's approval of any bypass and its condition
-for returning to the blocked card.>
+<Resume or start a named card, or name the blocked card, the decision it needs, and the card that holds its evidence. Link the user's approval of any bypass and its condition for returning to the blocked card.>
 
 ## Deferred directions
 

@@ -110,7 +110,9 @@ current goal and the agreed sequence of milestones and cards. Keep progress, evi
 and history on cards and never in the README, since a narrative there grows every
 session and hides the plan. When a card completes, mark it Done in the sequence and
 point Next action at the next agreed card. Rewrite the lines that changed so each
-reads as current, and preserve concurrent edits. When a blocker changes what comes next,
+reads as current, and preserve concurrent edits. Write each paragraph and list item
+on one line, since the project's side panel renders every newline as a line break.
+When a blocker changes what comes next,
 name the blocked card and the decision it needs under Next action and leave the
 sequence as it is. A milestone completes when its outcome is observed.
 
