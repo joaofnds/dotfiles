@@ -6,14 +6,15 @@ term when you introduce or lean on one, one term per concept.
 - **Corpus**: the instruction files this repository renders for agents: the global
   instructions, the rules, skills, agent definitions, output styles.
 - **Rules**: the craft knowledge under `~/.agents/rulebook/`: production, coding
-  style, engineering judgment, coupling, testing, the refactoring pass and catalog,
-  the wikis, the board, ownership, continuous improvement. The source for that knowledge. The global instructions
-  compress it and the skills route to it.
+  style, engineering judgment, coupling, testing, the standards a change is judged
+  by, the refactoring pass and catalog, the wikis, the board, ownership, continuous
+  improvement. The source for that knowledge. The global instructions compress it
+  and the skills route to it.
 - **Read table**: the list in the global instructions that names, for each kind of
   work, the rule files a session reads in the turn it does that work.
 - **Code row**: the read table's entry for writing or reviewing code: `core.md`, the
-  language file, `engineering.md`, and the testing index, which names the testing
-  module each kind of test work needs.
+  language file, `engineering.md`, the testing index, which names the testing
+  module each kind of test work needs, and `judging-a-change.md`.
 - **Routed file**: a rule file the read table, or a file it names, requires for the
   work at hand.
 - **Reply**: the final message of a turn, and the only part of it reliably read.

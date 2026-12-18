@@ -209,8 +209,9 @@ and the judgment file in every one of those turns.
 - Writing or reviewing code, tests included: `~/.agents/rulebook/coding-style/core.md`, the
   language file beside it where the project's language has one and `core.md`
   alone where it does not, `frontend.md` on top for UI work,
-  `~/.agents/rulebook/engineering.md`, and `~/.agents/rulebook/testing/00-index.md`,
-  which routes to its modules.
+  `~/.agents/rulebook/engineering.md`, `~/.agents/rulebook/testing/00-index.md`,
+  which routes to its modules, and `~/.agents/rulebook/judging-a-change.md`, the
+  standards a diff is held to.
 - Drawing or moving a module or service boundary: `~/.agents/rulebook/coupling.md`.
 - Weighing two authors' guidance against each other:
   `~/.agents/rulebook/using-the-wiki.md` under When pages disagree.
