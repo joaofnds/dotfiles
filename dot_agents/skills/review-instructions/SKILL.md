@@ -238,9 +238,10 @@ Audit a file merged into another and deleted against the deleted text git still
 holds.
 
 When an edit removes or renames a skill, an agent, a tool, or a record that other
-files write for, list those files. Change the ones the direction covers and capture
-the rest, because nothing reports a sentence describing what a removed thing did,
-even where a check catches its name.
+files write for, list those files. Change the ones the direction covers and propose
+the rest as the global file's hard line on instruction edits says, because nothing
+reports a sentence describing what a removed thing did, even where a check catches
+its name.
 
 ## Evidence and review
 

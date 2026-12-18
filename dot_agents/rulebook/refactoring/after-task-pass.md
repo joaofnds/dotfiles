@@ -23,8 +23,9 @@ carries the mechanics, the example, and the house rules the finding must honor.
 
 Within the active task's authorized scope, finish a small behavior-preserving
 refactoring with tests green before and after, in its own commit. Capture an
-independent structural opportunity under the board's Capture and admission policy
-with the observed cost and proposed outcome. Never leave a restructuring half-done
+independent structural opportunity that is a line of work of its own under the
+board's Capture and admission policy, with the observed cost and proposed outcome,
+and name a smaller one in the handoff. Never leave a restructuring half-done
 in the tree.
 
 The goal is the structural opportunity rather than tidiness for its own sake. When

@@ -38,9 +38,12 @@ Give every item exactly one home:
   in this turn.
 - Stop a running thing nothing needs, and wait for one whose result is part of the
   work.
-- Capture only work that cannot be done now, under the board rules' Capture and
-  admission, and write on the card why, whether its fix does not fit or something
-  said since holds it back.
+- Put directed work this turn cannot finish on its card, or on a new card for it,
+  with where it stands, since work that spans sessions is what a card is for.
+- Capture work met along the way only when it is a line of work of its own, or
+  when something said since holds it back, under the board rules' Capture and
+  admission, and write on the card why it was not done here.
+- Name once in the reply an item worth neither a fix nor a card, and let it go.
 - Save what a future session needs to know to memory or to the card it concerns.
 - Put in the reply what only the user can settle, such as a decision, a claim you
   could not verify, or an action the hard lines reserve.
@@ -49,7 +52,7 @@ Give every item exactly one home:
 
 Open the reply with the verdict, archive or not yet, and what blocks it. Give the
 verdict archive only when the reply leaves the user nothing to decide, however it is
-worded, and every item sits in a commit, in memory, or on a card that says why it
-was not done this session. Name each open item once, as a question where the user
-must settle it and otherwise as a clause saying where it went. Leave out the probes
-that found nothing and the paths you left alone.
+worded, and every item sits in a commit, in memory, on a card that says why it was
+not done this session, or in the reply as let go. Name each open item once, as a
+question where the user must settle it and otherwise as a clause saying where it
+went. Leave out the probes that found nothing and the paths you left alone.

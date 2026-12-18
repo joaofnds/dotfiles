@@ -4,10 +4,12 @@ Track work in the project's own issue tracker when the project has one you can
 organize in, so the project keeps a single record. Use a personal board in the
 private repository `joaofnds/boards` for self-organized work no project tracker fits.
 
-Open a card only for work that benefits from one: work that spans sessions, waits on
-a decision or an approval, or leaves a record someone else will read. Directed work
-that one session finishes needs no card, since its commit is the record. Work that an
-existing card describes stays on that card.
+Open a card only for work worth one, because a card asks for someone's attention
+later and makes a fresh session rebuild the context. Directed work gets one when it
+spans sessions or waits on a decision or an approval. Work met along the way gets one
+only when it is a line of work of its own, as `~/.agents/AGENTS.md` §Ownership
+defines it. Directed work that one session finishes needs no card, since its commit
+is the record. Work that an existing card describes stays on that card.
 
 ## Project trackers
 
@@ -22,8 +24,9 @@ the ticket reference on the card in code formatting, such as `` `org/repo#123` `
 GitHub adds no cross-reference from the private repository. In a shared repository,
 refer to the ticket and never to a personal card, which others cannot open.
 
-Report an incidental finding in such a project in the reply, with a question, before
-filing it there, or capture it in a personal Inbox when you track it across sessions.
+Sort an incidental finding in such a project as `~/.agents/AGENTS.md` §Ownership
+says. Ask in the reply before filing one there that is a line of work of its own, or
+capture it in a personal Inbox when no one is at the keyboard to ask.
 
 In a commit message or a pull request description, name a GitHub ticket plainly, such
 as `Ref org/repo#123`, and never with a closing keyword such as `Closes` or `Fixes`
@@ -135,9 +138,11 @@ Capture only what that file leaves to capture.
 Search for the same outcome before capturing, and add new evidence to the card that
 already holds it. Capture a new need in Inbox with what a later reader needs to judge
 it without this session: what was seen and where, what it could cost, and what is
-still uncertain. A preference with no concrete cost stays a note. Leave priority,
-criteria and plan unset until a screening gives them evidence, and create the card
-unassigned. Keep its proposed scope on it until a decision accepts it.
+still uncertain. Name a preference or a finding with no concrete cost once in the
+reply and never capture it, since a card for it costs a later reader more than the
+finding is worth. Leave priority, criteria and plan unset until a screening gives
+them evidence, and create the card unassigned. Keep its proposed scope on it until a
+decision accepts it.
 
 Pending admissions do not block already accepted work. Urgency calls for prompt
 screening, never self-admission. A card enters To Do only
@@ -158,8 +163,9 @@ instead.
 
 An investigation card is accepted to answer a question within a budget and a
 stopping condition, and its answer with the evidence is its completion. An
-inconclusive one stays open with the missing evidence and the next action. Fixes it
-proposes beyond that go to Inbox.
+inconclusive one stays open with the missing evidence and the next action. Sort a
+fix it finds beyond that like a defect met along the way, so only one that is a
+line of work of its own goes to Inbox.
 
 ## Acceptance criteria
 

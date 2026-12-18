@@ -9,13 +9,14 @@ another rule file names the same case, that file's rule wins.
 
 - If a finding's evidence would still stand with the change reverted, the finding is
   about the codebase rather than the change, and pre-existing debt cannot block this
-  change. `~/.agents/rulebook/ownership.md` decides whether it is fixed in the session
-  or captured. The change owns what it created: the duplication it introduced, the
-  site it added to an existing smell's or coupling's span, the function it grew past
-  the point the finding rests on. Line overlap does not decide it, so a two-line edit
-  inside a 300-line function did not introduce that function's length. Two findings
-  stay real wherever they sit: a concrete correctness defect, such as a wrong output
-  a nameable input reaches, and a test whose outcome is independent of its subject.
+  change. `~/.agents/rulebook/ownership.md` decides whether it is fixed in the
+  session, captured, or named in the reply. The change owns what it created: the
+  duplication it introduced, the site it added to an existing smell's or coupling's
+  span, the function it grew past the point the finding rests on. Line overlap does
+  not decide it, so a two-line edit inside a 300-line function did not introduce
+  that function's length. Two findings stay real wherever they sit: a concrete
+  correctness defect, such as a wrong output a nameable input reaches, and a test
+  whose outcome is independent of its subject.
 - Rank a finding blocking (wrong behavior, data loss, or a security hole, fixed
   before done), should-fix (a real defect that does not block), or note (an
   observation). The concrete failure picks the word, and inflating is as much a
