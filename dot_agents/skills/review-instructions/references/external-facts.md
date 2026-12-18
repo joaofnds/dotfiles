@@ -89,10 +89,13 @@ Load limits and delivery:
   changes, the full new body comes back under a header saying the instructions were
   previously loaded *(DOT-101: skill-redelivery, skill-changed)*, and the skills
   reference says changed arguments or new dynamic output re-deliver it too.
-  Compaction re-attaches each skill's most recent invocation, first 5,000 tokens,
-  under a combined 25,000-token budget. A body of 21,225 bytes came back cut at
-  19,820 with a note saying so, and invoking the skill again delivered it whole
-  *(probe, 2.1.337, DOT-308)*.
+  Compaction re-attaches each skill's most recent invocation cut at 20,000
+  characters, which count a header line naming the skill's directory and the note
+  saying the rest was cut. The skills reference states the cut as the first 5,000
+  tokens under a combined 25,000-token budget. Invoking the skill again after the
+  compaction delivered it whole. In one headless probe, a session resumed with
+  `--resume` re-attached nothing of a skill invoked before the resume, and an
+  interactive resume was not looked at *(probe, 2.1.337, DOT-308)*.
 - The `Read` tool returns the full file on every call, a repeat read of an unchanged
   file included, with no already-loaded note *(DOT-101: read-redelivery)*. A rule that
   tells a session to reopen a file therefore delivers the words again, not a pointer.
