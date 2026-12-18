@@ -226,6 +226,8 @@ and the judgment file in every one of those turns.
   that has sat, and before calling any work done: `~/.agents/rulebook/ownership.md`.
 - Finishing any task, before the handoff:
   `~/.agents/rulebook/refactoring/after-task-pass.md`.
+- Meeting recurring or blocking friction in a task, and finishing a task that
+  exposed it: `~/.agents/rulebook/continuous-improvement.md`.
 - Editing a file agents load as instructions:
   `~/.agents/skills/review-instructions/SKILL.md`.
 

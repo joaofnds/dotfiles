@@ -7,7 +7,7 @@ term when you introduce or lean on one, one term per concept.
   instructions, the rules, skills, agent definitions, output styles.
 - **Rules**: the craft knowledge under `~/.agents/rulebook/`: production, coding
   style, engineering judgment, coupling, testing, the refactoring pass and catalog,
-  the wikis, the board, ownership. The source for that knowledge. The global instructions
+  the wikis, the board, ownership, continuous improvement. The source for that knowledge. The global instructions
   compress it and the skills route to it.
 - **Read table**: the list in the global instructions that names, for each kind of
   work, the rule files a session reads in the turn it does that work.

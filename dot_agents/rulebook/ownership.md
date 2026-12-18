@@ -20,7 +20,8 @@ log are all yours from the moment you see them.
   question with no one at the keyboard to answer it. A defect that blocks the
   acceptance holds the task open either way. Before capturing one, run the check
   that would settle what the card would list as uncertain, because a card resting
-  on an unchecked doubt can record a non-defect. The handoff names each
+  on an unchecked doubt can record a non-defect. Friction you capture rather than
+  fix follows `~/.agents/rulebook/continuous-improvement.md`. The handoff names each
   item's evidence and where it went, the commit or the card. Capturing a defect
   accounts for it without accepting its fix.
 - A red check, in CI or on this machine, outranks the task, because everyone who
