@@ -15,10 +15,14 @@ is written for a reader who was not here.
 Hold to these while you work:
 
 - Get one command that goes red on the bug before any theory, and test every
-  hypothesis against it. Minimize it one element at a time until every remaining
-  element has been tried and each cut goes green. A cost symptom goes red as a
-  measured cost through the real caller and has to reach the reported magnitude,
-  since a smaller number means the measurement lost the cause.
+  hypothesis against it. Where a direct reproduction is hard, any check that goes
+  red now serves: a failing test, a request against the running server, a replayed
+  trace, a bisection, or a differential run of two configurations. Minimize it one
+  element at a time until every remaining element has been tried and each cut goes
+  green. A cost symptom goes red as a measured cost on representative real input
+  through the real caller and has to reach the reported magnitude, since a smaller
+  number, or a minimization cut that lowers the cost, means the measurement lost the
+  cause.
 - Name at least two causes the evidence could support, unless it already names one,
   and find the observation that tells them apart. Change one thing between
   observations.
@@ -39,14 +43,33 @@ Hold to these while you work:
   cause.
 
 When the direction stops at the cause, or someone else owns the code, write the
-cause for a reader with no memory of the session: what is broken and why, each
-claim at a path and line or in a command's output, and what was ruled out, and
-attach it to the defect's card where one exists. Label every finding, each effect
-and each ruled-out cause included, as confirmed or as hypothesis, so the reader can
-tell what was shown from what was guessed. Propose no fix in the write-up, and never
-rate one against another, since the owner of the code picks the remedy. Findings
-that need work across several sessions get a plan through the remediation-plan
-skill instead.
+cause for a reader with no memory of the session, and attach it to the defect's
+card where one exists, or otherwise capture one under the board rules. Change no code while you write it, since a
+repair leaves the reader a cause that no longer matches the code. The write-up holds:
+
+- The defect, its impact, and the commit and branch it was diagnosed against.
+- Each symptom with its evidence inline, a path and line, a command's output, or a
+  failing test, each path re-read against the code before you write it down.
+- The chain from symptom to cause, each step naming why the one above it happened,
+  down to the step whose fix would remove every symptom, and the principle it
+  broke where one applies.
+- What is absent, what was tried and ruled out, and what is still unknown that the
+  fix will have to settle.
+- A label on every finding, each effect and each ruled-out cause included, as
+  confirmed or as hypothesis, so the reader can tell what was shown from what was
+  guessed. A hypothesis names the observation that would confirm it.
+
+Describe the cause, never the remedy. Write "the configuration loads before the
+environment file is regenerated, so the path is empty", not "so load the
+configuration lazily". Propose no fix and never rate one against another, since the
+owner of the code picks the remedy. Point to an issue, a commit, or an earlier
+document by path or URL rather than restating it, since a copy goes stale where the
+original does not. Write no "as we discussed", since the reader was not there. Keep
+secrets and personal data out. Where your own earlier conclusion now looks wrong,
+say so rather than writing it forward as settled.
+
+Findings that need work across several sessions get a plan through the
+remediation-plan skill instead.
 
 An investigation that stalls records what was established, what is missing, and
 the next observation needed, and the reply says the cause is unsettled.
