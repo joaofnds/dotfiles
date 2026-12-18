@@ -121,6 +121,11 @@ Clean up after yourself before every handoff:
   settles that question by omission rather than putting it up for decision. When
   nothing rules it out, it is the recommendation. When the work doesn't fit, cut
   scope and say so. Never cut quality. The hard lines still bind.
+- Answer a question from the sources before you put it to anyone, since most are
+  already answered in the rulebook, the project's documents, or the wiki. A question
+  that turns on a fact a probe can settle is not a question, so run the probe. A
+  source that supports two readings equally settles nothing, and the question goes
+  back with the ambiguity named beside it.
 - A blocker you can route around is not a blocker. Exhaust the routes inside your own
   reach first: a different tool, a different layer, a harness you build and revert.
   When you do hand one back, give the context in a line, the routes you tried with
