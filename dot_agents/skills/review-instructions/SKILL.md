@@ -27,8 +27,8 @@ these checks is its own task, never a side effect of an unrelated edit.
 
 Hold every sentence an edit adds or rewrites to this section.
 
-Write complete sentences in the present tense, each rule with the reason or
-consequence that makes it one. Prefer an imperative addressed to the reader over a
+Write the file in the register it should produce, in complete sentences in the
+present tense, each rule with the reason or consequence that makes it one. Prefer an imperative addressed to the reader over a
 statement about how things are. Say the line aloud to a colleague before you draft
 it, and write the words you would say, since afterwards you read the draft as what
 you meant. Where the spoken version is shorter, it is the rule.
@@ -71,7 +71,8 @@ work is for judges the case in front of it, and a prescribed step is paid for on
 every task, the ones it does not fit included. Write a step, a check, or a second
 reader into a file only where order or completeness matters, or for what a session
 given the goal still gets wrong. Replace a list of cases with the reason the cases
-share. For a rule you keep, say when it applies and why. End a step on a condition
+share, because detail past the principle lowers output quality as well as costing
+tokens. For a rule you keep, say when it applies and why. End a step on a condition
 the session can test, since a vague bound invites finishing before done. Prefer
 "every modified file accounted for" to "understanding reached". Name the object a
 state-changing rule acts on by a path, an enumerated set, or a pattern plus a probe,
@@ -126,8 +127,11 @@ its corrected form.
 cases a bare command misses, so reframe an ALL-CAPS ALWAYS or NEVER with its why.
 Cut IMPORTANT, MUST, and CRITICAL, and never tell the model to write out its
 reasoning or to stop thinking (`references/external-facts.md` §Deprecated model
-mechanics). State the wanted behavior, and where a prohibition must stay, put the
-wanted behavior beside it. Move citations, evidence hedges, version notes, and
+mechanics). Prefer a positive example of the wanted behavior to a prohibition,
+because negation puts the forbidden thing into context and makes it more available,
+and where a prohibition must stay, put the wanted behavior beside it. Three to five
+diverse examples beat a description, and they show the reason rather than
+replace it. Move citations, evidence hedges, version notes, and
 references to past wording out of the file and into the commit message, because they
 dilute the lines that steer. Keep a re-check trigger, naming what to re-check, the
 event that fires it, and the state it was last checked against.
@@ -142,8 +146,10 @@ path. Mark each copy with the path and heading of the others. Point at headings,
 never section numbers, since numbers go stale when sections move. Keep in an
 always-loaded file only what applies in every session, and move occasional knowledge
 to a skill. A compaction re-attaches only the start of an invoked skill, so put
-first what must survive and keep the body short enough to come back whole. Put a
-rule that constrains a list above that list, since below it the reader has matched
+first what must survive and keep the body short enough to come back whole. Put
+critical rules early in a long file, or restate them in one line at the end, because
+the middle is where rules get dropped. Put a rule that constrains a list above that
+list, since below it the reader has matched
 every entry before meeting the limit. Read the rule against everything that loads
 with it, the global file, the project file, and sibling skills, and say which rule
 owns a case two of them claim, because a collision resolves silently. Where a rule
@@ -200,7 +206,8 @@ asked for.
 
 ## Changing a file
 
-Prefer the fix that is a deletion or a shorter rewording. A new rule deletes the rule
+Prefer the fix that is a deletion or a shorter rewording. Delete a failing sentence
+whole, never trimming its words. A new rule deletes the rule
 it supersedes in the same edit, and each addition names what it displaces or why
 nothing could go.
 
@@ -270,7 +277,8 @@ meant to leave it unchanged.
    could change the verdict, and rerun the affected cases after editing the
    candidate. Judge a reply after long work with that work in context, as the first
    reply, without a corrective prompt or editing pass, and on whether it keeps the
-   facts, the uncertainty, and the decisions. Word count and cleaner instructions
+   facts, the uncertainty, and the decisions, checking content selection and natural
+   wording as well. Word count and cleaner instructions
    alone do not establish improvement. Name corpus-evals as the manifest's
    `harness`, and where it cannot carry the case, name the limit it stated beside
    the harness you built.

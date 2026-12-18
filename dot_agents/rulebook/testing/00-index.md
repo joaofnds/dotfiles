@@ -9,6 +9,7 @@
 - Framework mocks on our own code are banned, even where the suite already uses them. We write Fakes.
 - Application-level integration and end-to-end tests reach a running application through a Harness and Driver. Focused adapter integration tests may exercise the adapter directly. Unit tests may construct behavior with real collaborators and boundary Fakes.
 - A test without readable Arrange / Act / Assert structure, or without a declarative behavior name, is not done.
+- Testing work that breaks a rule in these modules is not done, and neither is work where you cannot tell whether it breaks one that applies, so name the evidence that would settle it.
 
 ---
 
@@ -41,7 +42,10 @@ production code. Run the test and see it fail before you create a production fil
 change what one does, including the port, adapter or interface the test needs. A
 failure because what the test imports does not exist yet is the red for creating that
 file, and the behavior still needs a failing assertion of its own before you write
-it. A refactoring step earns no red, since it stays green. Make the *simplest* change
+it. A refactoring step earns no red, since it stays green. When a failure's cause is
+in production code, the first test reproduces that failure on every run through the
+production path and turns green by changing that code, since a change confined to
+the tests leaves production failing as before. Make the *simplest* change
 to green, then refactor with the test as
 safety net. Only then choose the next scenario. Pick the green tactic by confidence:
 - **Fake it**: return a literal. The next test forces generalization.

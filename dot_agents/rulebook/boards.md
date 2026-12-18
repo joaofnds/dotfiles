@@ -11,8 +11,9 @@ existing card describes stays on that card.
 
 ## Project trackers
 
-Never mirror a project tracker's tickets onto a personal board, since the project's
-tracker owns the project's record. Follow the project's instructions for its tracker.
+Never mirror a project tracker's tickets onto a personal board, and never move personal
+board cards to match another tracker's lanes, since the project's tracker owns the
+project's record and a personal board keeps its own columns. Follow the project's instructions for its tracker.
 Filing an issue outside `joaofnds/boards` still needs a typed direction, whatever
 those instructions say, and so does any other write to the tracker they do not allow.
 
@@ -51,6 +52,9 @@ not match the repository.
 - An issue body edit replaces the whole body, so check a task-list box by piping the
   current body, with only that box changed, into `gh issue edit <n> --repo
   joaofnds/boards --body-file -`.
+- Write a number a card takes from the repository with the command that produced it
+  and the date you ran it, so a later reader re-runs the command instead of guessing
+  whether the number drifted.
 - Put notes, evidence and the final summary in comments, with the output that shows a
   result pasted in, and never keep evidence in a separate file the card links, since
   a comment keeps it on the card beside its replies.
@@ -62,7 +66,10 @@ not match the repository.
 - Keep a supporting document on the wiki. Clone `git@github.com:joaofnds/boards.wiki.git`
   into a temporary directory, save the page as `<board>-<name>` in the `<board>`
   folder, list it on the `<board>-index` page, link a new index from `Home` and
-  `_Sidebar`, commit and push, link the page from the issue, and remove the clone.
+  `_Sidebar`, commit and push, link the page from the issue, and remove the clone. Put a document in the
+  repository's tracked documentation only on an explicit direction, where that
+  repository already has a documentation convention. Where you judge it belongs
+  there, record that recommendation on the issue and in the reply.
 - An old card ID became the issue whose body has the line ``Migrated from <board>
   `<ID>` ``, found with `gh search issues --repo joaofnds/boards '"<ID>" in:body'`.
   Where two boards issued the same ID, take the one naming the board of the project
@@ -99,7 +106,8 @@ Read the project's README before selecting, proposing or resuming work. It state
 current goal and the agreed sequence of milestones and cards. Keep progress, evidence
 and history on cards and never in the README, since a narrative there grows every
 session and hides the plan. When a card completes, mark it Done in the sequence and
-point Next action at the next agreed card. When a blocker changes what comes next,
+point Next action at the next agreed card. Rewrite the lines that changed so each
+reads as current, and preserve concurrent edits. When a blocker changes what comes next,
 name the blocked card and the decision it needs under Next action and leave the
 sequence as it is. A milestone completes when its outcome is observed.
 
@@ -108,9 +116,12 @@ specific change, and quote the approval on the card that proposed it. Put a prop
 on a card with its evidence, its benefit, and what it delays. During planning or
 execution, initialize a missing README from
 [the template](references/priority-template.md) and mark its gaps unresolved, since
-missing direction never licenses an inferred pick.
+missing direction never licenses an inferred pick. A read-only or record-only phase
+reports a missing or stale README and leaves it for the next planning or execution
+phase.
 
-Resume your active card before starting another. Take new work from the sequence in
+Resume your active card before starting another. A named-card direction changes
+only that pick. Take new work from the sequence in
 the current milestone once its dependencies are Done, and skip a blocked card only on
 a typed approval of that skip, which a direction to work unattended does not give. A
 due date records a deadline and never overrides milestone order.
@@ -125,9 +136,12 @@ Search for the same outcome before capturing, and add new evidence to the card t
 already holds it. Capture a new need in Inbox with what a later reader needs to judge
 it without this session: what was seen and where, what it could cost, and what is
 still uncertain. A preference with no concrete cost stays a note. Leave priority,
-criteria and plan unset until a screening gives them evidence.
+criteria and plan unset until a screening gives them evidence, and create the card
+unassigned. Keep its proposed scope on it until a decision accepts it.
 
-A card enters To Do only after a typed decision accepts its outcome and scope,
+Pending admissions do not block already accepted work. Urgency calls for prompt
+screening, never self-admission. A card enters To Do only
+after a typed decision accepts its outcome and scope,
 recorded on the card before the move. One decision may cover a named batch, or a
 recorded policy that delegates admission. Adding a requirement to an accepted card, by
 a merge, a split or a follow-up, needs the same decision, and evidence that changes no

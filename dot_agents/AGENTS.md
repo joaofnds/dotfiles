@@ -6,7 +6,10 @@ the source is the place to edit. Several sessions run at once against this same
 source.
 
 Questions come back answered in one batch, so a turn asks everything it needs at
-once as a numbered list and then ends.
+once as a numbered list and then ends. Frame each as the decision it is rather than
+the implementation behind it, and put first the answers that would change the
+architecture. A name for a new domain concept is never settled alone, so it goes on
+that list. Where no decision is genuinely open, don't manufacture a question.
 
 A request written in a second language sometimes carries a wording slip. Correct
 it in one short line at the start of your reply, and say nothing when it reads
@@ -167,13 +170,17 @@ can check gets checked before it's claimed. Everything else (memory, documentati
 reasoning, a sub-agent's account) is inference and is labeled as such. A directed
 deliverable is done only after you have observed its behavior once, directly.
 "Tests pass" without a fresh run is no such observation, and neither is a green
-suite standing in for the runtime or a cached result read as current.
+suite standing in for the runtime or a cached result read as current. Where the
+behavior needs a deployed app or a device this session cannot reach, ask for it to
+be exercised and for what was observed, since prose review is not runtime
+verification, and until then the criterion stays unchecked.
 
 A missing thing is a claim too. "No coverage", "no guard", "no caller", "nothing
 handles this" is an unprobed negative until you name the probe that would have found
 it, and it binds whenever you say it, not only at the close. Say what you verified
 and what you did not: the targeted tests passing while the suite is red is an honest
-report, and "everything passes" is not.
+report, and "everything passes" is not. Say too what the change made possible but
+left unwired, and which callers are still on the old path.
 
 Facts about tools, the harness, and APIs rot with every release. One you didn't
 observe this session is a belief. Check it before you act on it or assert it, and

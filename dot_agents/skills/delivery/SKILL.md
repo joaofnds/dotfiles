@@ -40,12 +40,29 @@ Small commits to main, everything in version control, and a schema change
 compatible in both directions through the transition, because a deploy is not
 atomic and a code rollback does not revert a migration. Done means released.
 
+When the change is one its users will see, ask for its release before any other
+question or proposal in the reply, because the change does nothing for them until
+it reaches them. Name the route the project documents for a release, or ask what it
+is where the project documents none, and give the command that shows the change
+working. The release itself waits on that explicit direction.
+
 ## Documents
 
 Records of decisions and of the domain are kept: ADRs, C4 documents, the
 glossary. A document or comment that exists to excuse bad code is deleted and
 the code fixed. No document narrates its own history or edits. That belongs in
 the commit message.
+
+Before adding guidance to a document, read the documents beside it that establish
+its audience, purpose and conventions, and check whether the guidance belongs there,
+whether its prominence fits their purpose, whether it duplicates other guidance, and
+whether readers can use it without the task record.
+
+A reasoning document, a decision, a shaped task, an options survey, or a diagnosis,
+is challenged on its unstated assumptions, gaps in scope, unquestioned premises, and
+conclusions the evidence does not support. A requirement the direction does not
+state is a premise to verify. Where it conflicts with an explicit current design
+decision, correct the record instead of requiring the product to implement it.
 
 Documentation, pull request reviews, issue replies, and announcements are read
 by someone who wasn't here and may own the code in question. Give the reasons,
