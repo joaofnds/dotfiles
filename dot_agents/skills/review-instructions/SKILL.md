@@ -25,7 +25,8 @@ these checks is its own task, never a side effect of an unrelated edit.
 
 ## Before you write
 
-Hold every sentence an edit adds or rewrites to this section.
+Hold every sentence an edit adds or rewrites to this section, whether you write the
+edit or review it.
 
 Write the file in the register it should produce, in complete sentences in the
 present tense, each rule with the reason or consequence that makes it one. Prefer an imperative addressed to the reader over a
