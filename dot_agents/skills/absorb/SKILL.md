@@ -75,6 +75,10 @@ When the subject cites a source, read the primary source before the claim backs
 anything here. When the source is out of reach, the claim backs nothing and the
 need is judged directly.
 
+In the reply, list beside the imports each defect the study found in our own corpus,
+with the card or commit that holds it, and keep that list when the brief style cuts
+closed findings, because a reply that counts only imports reads as nothing learned.
+
 ## Landing
 
 An import lands as the principle plus the need it answers, written in our corpus's
