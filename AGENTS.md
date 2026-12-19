@@ -32,3 +32,10 @@ Project rules for this personal dotfiles repo, managed by
   patterns are root-anchored, so ignoring `CLAUDE.md` leaves `.claude/CLAUDE.md`
   managed. After editing `.chezmoiignore`, confirm `chezmoi managed` still
   lists `.claude/CLAUDE.md`.
+- **Add a test file, a helper script, a `scripts/check-all.sh` line, or a
+  `bunfig.toml` only on a typed request**, because each is code this repo then
+  keeps. A typed request for a script carries its test file, since the testing
+  rules write the test first. Where a change seems to need one of them as a guard,
+  name it in the reply and leave it unwritten.
+- **Run one test file as `bun test ./scripts/<file>.test.js`**, since a bare
+  relative path makes Bun walk the whole tree, through the `backlog` link included.
