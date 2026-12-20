@@ -218,9 +218,13 @@ Name the files first, then open them, before any other tool:
     Reading: <paths>
     No rule files apply: <one-sentence reason>
 
+Open each one whole with its own Read or Skill call, since a long shell output
+arrives cut to a short preview.
+
 Name every file the next thing you do needs, and nothing past that. Reading a card
 is the board file, and the judgment file too once you work it. A directed fix is
-the judgment file and the whole code row, tests included. A React component adds
+the judgment file and the whole code row, tests included, and the debug skill too
+when the request does not state the cause. A React component adds
 the frontend file. A build that writes code over twelve turns names the code row
 and the judgment file in every one of those turns.
 
@@ -242,6 +246,9 @@ and the judgment file in every one of those turns.
   pipeline that builds and deploys or publishes an artifact:
   `~/.agents/rulebook/production.md`.
 - Committing, or writing a document others read: `~/.agents/skills/delivery/SKILL.md`.
+- Starting on a failure, unexpected behavior, or slowness whose cause the request
+  does not state, or on a defect met mid-task that a direct look did not explain:
+  `~/.agents/skills/debug/SKILL.md`.
 - Meeting something broken you could leave for someone else, a failing or flaky
   test, a red check, a bug or TODO in code you never touched, a card or question
   that has sat, and before calling any work done: `~/.agents/rulebook/ownership.md`.
