@@ -73,3 +73,7 @@ page. On the page, label who a bug reached as inference unless data shows it.
 Close the page with the open decisions, each beside the evidence it rests on. The
 reply holds only the verdict on soundness in one sentence and those decisions, since
 the page holds the rest.
+
+`~/.agents/skills/deslop/SKILL.md` under Documents carries the summary, heading,
+length, figure and closing rules for every other document. Change a rule the two
+share in both files together.
