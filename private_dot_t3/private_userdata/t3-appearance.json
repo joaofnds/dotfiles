@@ -1,7 +1,16 @@
 {
   "followUpBehavior": "queue",
+
   "fontFamilyCode": "PragmataPro",
+  "fontFamilyComposer": "Lexend",
+  "fontFamilySans": "Lexend",
   "fontFamilyTerminal": "PragmataPro",
+  "fontSizeCode": 13,
+  "fontSizeInterface": 16,
+  "fontSizePrompt": 14,
+  "fontSizeTerminal": 12,
+  "fontSmoothing": true,
+
   "threadDetailsItems": {
     "context": true,
     "machineLoad": true,
