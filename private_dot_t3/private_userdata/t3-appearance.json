@@ -13,7 +13,9 @@
 
   "threadDetailsItems": {
     "context": true,
+    "gitActions": true,
     "machineLoad": true,
+    "repositories": true,
     "tasks": true,
     "usage": true
   }
