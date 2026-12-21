@@ -15,6 +15,7 @@
       "font-computer-modern"
       "font-iosevka-aile"
       "font-iosevka-ss08"
+      "font-lexend"
       "joaofnds/tap/trunk"
       "mongodb-compass"
       "obsidian"
