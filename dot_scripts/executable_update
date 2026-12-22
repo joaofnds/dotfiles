@@ -37,9 +37,7 @@ for (( i = 1; i <= $#panes; i++ )); do
 done
 
 if needs brew; then
-  if needs git; then
-    (tap=$(brew --repository joaofnds/tap) && [[ -n $tap ]] && git -C "$tap" pull) || result=1
-  fi
+  brew update --quiet || result=1
   brew upgrade --yes || result=1
   brew cleanup || result=1
 fi
