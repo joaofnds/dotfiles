@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+#!/usr/bin/env -S bun --config=/dev/null
 
 const BAR_WIDTH = 10;
 const RATE_BAR_WIDTH = 6;
