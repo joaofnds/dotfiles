@@ -63,7 +63,7 @@ point inward: domain depends on nothing; use cases depend on domain; adapters de
 on use cases. Simpler programs may use simpler structures when contracts and testability
 remain clear. *(See: hexagonal-architecture, clean-architecture, layered-architecture-ddd, domain-driven-design)*
 A DI lookup key is not the *type* arrow these describe. Where a language file has the consumer name its
-adapter as a DI token (`typescript.md` §Framework-Agnostic Constructors), the token is a lookup key: the consumer touches
+adapter as a DI token (`typescript-javascript.md` §Framework-Agnostic Constructors), the token is a lookup key: the consumer touches
 no member of the adapter, and the compiler checks only the port. Report a backward arrow when the type
 points the wrong way, not when the container's lookup key does: the load-time module edge this creates
 is an accepted cost, recorded there. That edge is a deliberate accepted coupling, not a defect: report it

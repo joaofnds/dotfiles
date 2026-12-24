@@ -1,3 +1,4 @@
 .agents/skills/dream
 .agents/skills/decide
 .agents/skills/diagnose
+.agents/rulebook/coding-style/typescript.md

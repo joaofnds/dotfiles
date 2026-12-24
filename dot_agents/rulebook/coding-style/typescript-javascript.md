@@ -1,6 +1,6 @@
-# TypeScript Coding Style
+# TypeScript and JavaScript Coding Style
 
-Language-specific preferences for TypeScript projects. Read the generic `core.md` first for universal principles.
+Language-specific preferences for TypeScript and JavaScript projects. Read the generic `core.md` first for universal principles.
 
 ## 1. Type Safety
 - **Never use `as any`, and never cast merely to silence the compiler.** Fix owned upstream types. A narrow assertion is acceptable only when runtime evidence already establishes the type or an external declaration is demonstrably incomplete; keep it local and record the mismatch.
@@ -60,3 +60,10 @@ Language-specific preferences for TypeScript projects. Read the generic `core.md
 
 ## 6. Tooling
 - **Linting & Formatting**: Use `biome check --write` or the project's configured tool. Always run it after changes.
+
+## 7. Expressions
+- **Copy or convert with `Array.from`, or write a loop.** Never write `[...values]` with nothing else in the array, since a reader has to stop and work out what the spread is for.
+- **Name an awaited value before you use it in a larger expression.** Write `const role = await roles.find(id);` and then `role.name` or `role === sought`, so the wait and the use are read one at a time. Never write `(await roles.find(id)).name` or `sought === (await roles.find(id))`.
+- **Read one field from its object.** Write `log.type`, not `const { type } = log`, so each use shows where the value comes from. For one item, call the function that returns one where it exists, never `const [user] = await createUsers(1)`.
+- **Put braces on an `if` whose body is on another line**, since without them a statement added below the body looks conditional and always runs.
+- **Split a lookup from the test on it.** Replace `return (table[key] ?? []).includes(value);` with `const allowed = table[key];`, then an `if` that returns early when `allowed` is missing, then `return allowed.includes(value);`, since the single line hides the missing entry.
