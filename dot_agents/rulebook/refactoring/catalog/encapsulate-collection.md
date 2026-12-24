@@ -60,7 +60,7 @@ class Course {
     if (this.#students.length >= 30) throw new Error("course full");
     this.#students.push(student);
   }
-  get roster() { return [...this.#students]; }
+  get roster() { return Array.from(this.#students); }
 }
 course.enroll(student);
 ```
