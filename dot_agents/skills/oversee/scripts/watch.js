@@ -72,7 +72,7 @@ function changes(before, after) {
 
   if (after.pending !== before.pending) found.push(`pending requests ${before.pending} -> ${after.pending}`);
   for (const text of after.messages.slice(before.seen)) {
-    found.push(`message delivered: ${[...text].slice(0, OPENING_CHARACTERS).join("")}`);
+    found.push(`message delivered: ${Array.from(text).slice(0, OPENING_CHARACTERS).join("")}`);
   }
 
   return found;
@@ -94,7 +94,8 @@ async function poll(threadIds, sessions, lookupTimeout) {
   for (const threadId of threadIds) {
     const before = sessions[threadId];
     const blank = { title: threadId, status: null, pending: null, runs: null, ran: false, seen: null, messages: [] };
-    const after = { ...blank, ...before, ...(await observe(threadId, lookupTimeout)) };
+    const observed = await observe(threadId, lookupTimeout);
+    const after = { ...blank, ...before, ...observed };
     if (after.status === "running" || (typeof before?.runs === "number" && after.runs !== before.runs)) after.ran = true;
 
     for (const change of changes(before, after)) {
