@@ -1,7 +1,7 @@
 ---
 name: explainer
-description: Explains finished work, a bug fix or a feature, to a reader who did not watch it, as one rendered page. Runs only when typed. A single point under discussion goes to show-me.
-argument-hint: "The work to explain, such as a commit range, a PR, or a card (defaults to all the work this session did)"
+description: Explains finished work, such as a bug fix or a feature, or how a part of a system works, to a reader new to it, as one rendered page. Runs only when typed. A single point under discussion goes to show-me.
+argument-hint: "A commit range, a PR, a card, or how a part of the system works (defaults to all the work this session did)"
 disable-model-invocation: true
 ---
 
@@ -13,6 +13,13 @@ memory presents guesses as facts, and a card's note of where the work runs goes 
 once another session ships. Read the card or ticket behind the work too,
 searching the tracker for it when nothing names one, since it holds what the
 investigation found, such as who met a bug and how often.
+
+When the invocation asks how something works, read the code that runs it and explain
+that first. Open the summary with what the thing does and the rule that decides what
+a user gets, and run the scene through it working as intended before you show where
+it falls short, because a reader cannot judge a defect in something they do not yet
+understand. Put the defects you met, and the decisions they need, after that. Leave
+out the topics below that only a change has.
 
 Build the page in three layers, a summary, the story, and the depth folded under the
 story, so a reader can stop after any of them with a true picture, and one who knows
@@ -91,23 +98,50 @@ decisions give it the same way, since a reader who meets two versions trusts nei
 Keep the page's text, folded parts included, under 1,200 words, or under 600 for a
 single fix, and the text left showing with every fold closed under 600, because a
 reader skimming a long page reads about a fifth of its words. Count both before you
-show the page, since length is hard to judge while writing. Fold to meet that, never
-clip sentences, since a reader without the code needs the words that join one fact to
-the next. Write for a reader who knows the product but not the code. Outside the
-parts map, name a file, a symbol, a commit, a card, or a run only where the reader
-would go to it, with what it holds beside it. Replace other internal names with what
-they do, and technical terms with what they mean, as in "safe to run twice" for
-"idempotent", because a defined term still reads as jargon.
+show the page, since length is hard to judge while writing. Leave the words inside
+drawn figures out of both counts, so that no figure is cut to save words, and never
+move a sentence into a figure to meet one. Fold to meet the counts, never clip
+sentences, since a reader without the code needs the words that join one fact to the
+next. Write for a reader who knows the product but not the code. Outside the parts
+map, name a file, a symbol, a commit, a card, or a run only where the reader would go
+to it, with what it holds beside it. Replace other internal names with what they do,
+and technical terms with what they mean, as in "safe to run twice" for "idempotent",
+because a defined term still reads as jargon.
 
-Choose each visual by what the reader has to do with it. Draw a relation the reader
-must trace, such as a cause, a sequence, or a call path, as a diagram. Put exact
-values and comparisons across several attributes in a table, and keep reasoning in
-prose. Make the mechanism of the failure, or of the need, the page's first diagram.
+Draw what a reader of the prose would otherwise have to hold in their head, and let
+that choose the form. Draw parts that sit inside one another as nested frames, steps
+in time as arrows running down the page between one lane per part, a rule as a path
+that branches to each outcome, amounts as marks on one scale, and any other relation
+as labeled arrows between the parts it joins. Use a table only for exact values a
+reader looks up or compares across several attributes, and keep reasoning in prose.
+
+Make the page's first figure the mechanism the page explains, whether that is the
+failure, the need, or how the thing works when it works, with the scene's own values
+running through it. Where the code breaks the rule that figure shows, draw the break
+the scene meets in the next figure, because a reader shown only the rule takes it for
+what happens. Tell the other breaks in prose, since a figure that holds them all is
+hard to follow. For any other figure, the parts map included, write its point in two
+sentences first, and where they or another figure already say all of it, leave the
+figure out, because a picture that adds nothing still takes time to read.
+
+Draw figures as inline SVG, so that position, nesting, arrows, and size carry the
+relations, with labels of a few words that clear every line and box edge, none under
+12 px at phone width. A row of boxes with a sentence in each is still prose. Put each
+fact on the part or the arrow it concerns, such as the check that guards a request or
+the step that fails today, because a reader who has to match a figure with another
+figure or with the prose is doing the joining the picture should have done. Leave out
+every part the figure's title does not need, but never a hop between two parts it
+shows, since an arrow that skips one tells the reader the hop does not happen. Keep a
+part's name and color the same in every figure, and its place the same in figures of
+one form, and give each color and mark one meaning, such as red for where the rule
+breaks.
+
 Draw before and after on one layout with the change marked, since a reader comparing
-two separate pictures has to hunt for the difference. Draw the parts as layers at
-the coarsest level that contains the change. Label each part with its real name,
-since the map is where a reader goes to find the code, and mark the changed ones in
-one style that a legend explains.
+two separate pictures has to hunt for the difference. Give each state its own column
+that reads straight down, because a reader has to pick apart two states drawn over
+each other. Draw the parts as layers at the coarsest level that contains the change.
+Label each part with its real name, since the map is where a reader goes to find the
+code, and mark the changed ones in one style that a legend explains.
 
 Build and show the page as `~/.agents/skills/show-me/SKILL.md` says for an HTML
 page. Fold with `<details>` and `<summary>`, which work without a script.
