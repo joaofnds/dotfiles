@@ -66,4 +66,12 @@ Language-specific preferences for TypeScript and JavaScript projects. Read the g
 - **Name an awaited value before you use it in a larger expression.** Write `const role = await roles.find(id);` and then `role.name` or `role === sought`, so the wait and the use are read one at a time. Never write `(await roles.find(id)).name` or `sought === (await roles.find(id))`.
 - **Read one field from its object.** Write `log.type`, not `const { type } = log`, so each use shows where the value comes from. For one item, call the function that returns one where it exists, never `const [user] = await createUsers(1)`.
 - **Put braces on an `if` whose body is on another line**, since without them a statement added below the body looks conditional and always runs.
-- **Split a lookup from the test on it.** Replace `return (table[key] ?? []).includes(value);` with `const allowed = table[key];`, then an `if` that returns early when `allowed` is missing, then `return allowed.includes(value);`, since the single line hides the missing entry.
+- **Where a table may lack a key, ask whether the key is there before you read its entry.** Never write `return (table[key] ?? []).includes(value);`, which hides the missing entry, or test `!table[key]`, which asks about the value. Keep arbitrary string keys in a `Map`, since `in` also finds what an object inherits. Where the compiler types the entry as possibly `undefined`, read it into a constant and return early when it is `undefined`, since neither `in` nor `has` narrows it.
+
+  ```ts
+  if (this.granter in table) {
+    return table[this.granter].includes(role);
+  }
+
+  return false;
+  ```
