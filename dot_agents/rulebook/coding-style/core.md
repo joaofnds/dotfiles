@@ -6,7 +6,8 @@ When a principle's background matters, query the wiki through `using-the-wiki.md
 over this one, which wins over `engineering.md`, which wins over `coupling.md`. On anything about
 tests, `testing/00-index.md` and its modules win over all four, including `coupling.md`'s
 test-shaped symptoms. The repository's own `AGENTS.md` or `CLAUDE.md` wins over every file here,
-tests included. Say which rule you set aside and why, and quote the rule that outranks it from a
+tests included, and so do its conventions where other people review the code. Suggest the better way
+in the reply instead. Say which rule you set aside and why, and quote the rule that outranks it from a
 file you opened this session, since a precedence claim from a file you did not read settles
 nothing. When no file states the winner, say so and ask, and never infer an order.
 
