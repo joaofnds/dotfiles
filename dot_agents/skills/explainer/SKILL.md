@@ -104,13 +104,26 @@ queries and migrations, along with its settings, its tests, and the commits, car
 docs that say what was decided and why. Follow every way in to its end, because two
 paths that do the same job often apply different rules.
 
-Before you show the page, have a sub-agent that had no part in it check the page's text
-against the code and name each statement the code contradicts, with the line that shows
-it. Point it at what this reader acts on without looking again, such as a statement that
-says every, only, never, or how many, what a command or a check is said to do, and a
-list of the places a change touches. Correct the page from what you confirm in the code.
-A writer rereading a page misses errors that a fresh reader finds. Say at the end of the
-summary whether this check was made, since nothing else on the page shows it.
+Where the guide covers the users or the domain rules, have a sub-agent read the written
+page as each person who uses the thing, from setting it up to stopping, without opening
+the code. Have it list each rule that leaves out what they do because of it, and each
+thing they would expect, try, or look for that the page does not answer, such as what a
+number counts, who is told when something fails, or a feature that similar products have.
+A page written from the code leaves these out, since the code shows only what the product
+does. Answer from the code each one that would change what someone does, and put the
+answers in the users or the domain rules, folded where few people meet them. Keep each
+to two or three sentences, even where the domain rules ask for a paragraph, since every
+further sentence is one more that can be wrong.
+
+Then, before you show the page, have another sub-agent that had no part in it check the
+page's text, those answers included, against the code and name each statement the code
+contradicts, with the line that shows it. Point it at what this reader acts on without
+looking again, such as a statement that says every, only, never, or how many, what a
+command or a check is said to do, and a list of the places a change touches. A writer
+rereading a page misses errors that a fresh reader finds. Correct what it names from what
+you confirm in the code, and make no new claim after that, since nobody checks one
+written later. Say at the end of the summary which of these readings were made, since
+nothing else on the page shows it.
 
 In the summary, say what the thing does and for whom, the rule that decides what a user
 gets, what it runs on, and in a sentence where it falls short today. Also name the
@@ -151,6 +164,11 @@ one figure opened up in the next. Give a layer a second figure where one would h
 hold two paths, such as how a mark is saved and how it is checked. Beside each figure,
 write only what it does not show.
 
+In the users and the domain rules, say after each rule, limit, and default what a person
+does because of it, the outcomes of the main rule included, as in "An invite lapses
+after seven days, so someone back from a holiday asks for a new one". A rule told
+without it reads as a detail of the code.
+
 In the domain rules, point out each choice the product made where a newcomer would guess
 otherwise, because they build on the guess until someone corrects it. Give each one a
 paragraph with what they would guess, what the product does, who chose that and where it
@@ -178,10 +196,11 @@ down, use the names in the code with the path to each file, and say which name i
 code stands for which word of the product, since this reader's next step is to open
 them.
 
-Keep the text showing in each section under 250 words, so that the figure carries it,
-and fold under the section the exact values a reader comes back to look up, such as
-every field, every setting with its default, or every route. The guide as a whole has
-no limit, because a question it leaves out sends the reader back to the code.
+Keep the text showing in each section, fold headings included, under 250 words, so that
+the figure carries it, and fold under the section the exact values a reader comes back to
+look up, such as every field, every setting with its default, or every route. The guide
+as a whole has no limit, because a question it leaves out sends the reader back to the
+code.
 
 ## Every page
 
