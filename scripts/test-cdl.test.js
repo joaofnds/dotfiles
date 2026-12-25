@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmod, cp, lstat, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdtemp, mkdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -244,6 +244,17 @@ test("diagnoses a missing Claude.app", async () => {
 
   expect(result.exitCode).toBe(0);
   expect(output(result)).toContain(`missing: ${missingApp}`);
+});
+
+test("links the reply styles into a new instance", async () => {
+  const setup = await fixture();
+  const styles = join(setup.home, ".claude", "output-styles");
+  await mkdir(styles);
+
+  const result = run(setup, ["new", "example"]);
+
+  expect(result.exitCode).toBe(0);
+  expect(await readlink(join(setup.home, ".claude-example", "output-styles"))).toBe(styles);
 });
 
 test("skips broken shared links", async () => {

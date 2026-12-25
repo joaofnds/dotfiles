@@ -28,7 +28,7 @@ const lsregister =
   process.env.LSREGISTER ??
   "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 const bundlePrefix = "com.anthropic.claudefordesktop";
-const sharedLinks = ["agents", "CLAUDE.md", "hooks", "plugins", "settings.json", "skills", "statusline-command.js"];
+const sharedLinks = ["agents", "CLAUDE.md", "hooks", "output-styles", "plugins", "settings.json", "skills", "statusline-command.js"];
 
 class UserError extends Error {}
 
