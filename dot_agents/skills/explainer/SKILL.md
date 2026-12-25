@@ -1,8 +1,7 @@
 ---
 name: explainer
-description: Explains finished work, such as a bug fix or a feature, or how a part of a system works, from its users down to its code and storage, to a reader new to it, as one rendered page. Runs only when typed. A single point under discussion goes to show-me.
+description: Explains finished work, such as a bug fix or a feature, or how a part of a system works, from its users down to its code and storage, to a reader new to it, as one rendered page. Use when the work is to explain a whole change or a whole part of a system, as in "how does billing work?" or "walk me through the import". A question about one fact, or a single point under discussion, gets a plain reply.
 argument-hint: "A commit range, a PR, a card, or how a part of the system works, whole or only some layers (defaults to all the work this session did)"
-disable-model-invocation: true
 ---
 
 Explain what the invocation names, or all the work this session did as one story when it
@@ -100,9 +99,9 @@ the code for a change, and know what the change could break. Cover each layer be
 the thing has and this reader needs, unless the invocation asks for some of them, such
 as only what a user sees or only the code and the storage, and then write those alone.
 
-Read each layer in the code, from the screens and calls that reach the thing down to
-its queries and migrations, along with its settings, its tests, and the commits and
-cards that say why it is built this way. Follow every way in to its end, because two
+Read each layer in the code, from the screens and calls that reach the thing down to its
+queries and migrations, along with its settings, its tests, and the commits, cards, and
+docs that say what was decided and why. Follow every way in to its end, because two
 paths that do the same job often apply different rules.
 
 Before you show the page, have a sub-agent that had no part in it check the page's text
@@ -114,7 +113,10 @@ A writer rereading a page misses errors that a fresh reader finds. Say at the en
 summary whether this check was made, since nothing else on the page shows it.
 
 In the summary, say what the thing does and for whom, the rule that decides what a user
-gets, what it runs on, and in a sentence where it falls short today.
+gets, what it runs on, and in a sentence where it falls short today. Also name the
+choice in that rule that a newcomer is most likely to guess wrong, and what it makes
+people do, as in "The team chose to make an invite work once, so ten people need ten
+invites".
 
 After it, give each layer its own section, unfolded, in this order, since each one
 explains the next. Name the layer in its heading together with the finding, so a reader
@@ -138,16 +140,27 @@ of the architecture, since a missing layer reads as one nobody checked.
 - Storage. The records with the fields that matter, their types, keys, and indexes, how
   one record points at another, what writes each, and what a delete or a write that
   fails halfway leaves behind.
-- Working on it. What must stay true through any change, what surprises a newcomer, why
-  it is built this way, its settings, how to run it and which logs and numbers show it
-  working in production, what the tests cover and miss and how to run them, and for each
-  change most likely to come next, every place it touches.
+- Working on it. What must stay true through any change, what in the code surprises a
+  newcomer and why it is built that way, its settings, how to run it and which logs and
+  numbers show it working in production, what the tests cover and miss and how to run
+  them, and for each change most likely to come next, every place it touches.
 
 Open each layer that has parts to relate with a figure of it, and carry one scene
 through all of them with the values it has at that layer, so a reader can find a box of
 one figure opened up in the next. Give a layer a second figure where one would have to
 hold two paths, such as how a mark is saved and how it is checked. Beside each figure,
 write only what it does not show.
+
+In the domain rules, point out each choice the product made where a newcomer would guess
+otherwise, because they build on the guess until someone corrects it. Give each one a
+paragraph with what they would guess, what the product does, who chose that and where it
+is written, and what it makes people do, now and after a later change. Where only the
+code shows it, name the places you searched for a record and found none, since a reader
+who takes a choice for a bug undoes it. One could read "You might expect one invite link
+to share. An invite works once, which the security review of 3 May asked for, so an
+admin who adds ten people sends ten". Another could read "Removing a member leaves their
+comments up. Only the code shows this, and the docs, tests, and commit messages never
+say it was meant. A member who wants them gone has to delete each one before leaving".
 
 State in the domain rules what is meant to happen, because a reader cannot judge a fault
 in something they do not yet understand. Where the code breaks any of it, end that
