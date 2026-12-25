@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmod, cp, lstat, mkdtemp, mkdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdtemp, mkdir, readdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -94,6 +94,31 @@ test("registers the wrapper with macOS", async () => {
 
   expect(result.exitCode).toBe(0);
   expect(await readFile(setup.registrations, "utf8")).toBe(`-f ${join(setup.applications, "Claude Example.app")}\n`);
+});
+
+test("deletes the wrapper when the name is typed with other capitals", async () => {
+  const setup = await fixture();
+  await mkdir(join(setup.home, ".claude-example"));
+  run(setup, ["wrapper", "example"], "Example\n");
+
+  const result = run(setup, ["delete", "Example"], "yes\n");
+
+  expect(result.exitCode).toBe(0);
+  expect(await readdir(setup.applications)).toEqual([]);
+});
+
+test("rebuilds the wrapper on the instance's own folder when the name is typed with other capitals", async () => {
+  const setup = await fixture();
+  await mkdir(join(setup.home, ".claude-example"));
+  run(setup, ["wrapper", "example"], "Example\n");
+
+  const result = run(setup, ["wrapper", "Example"], "Example\ny\n");
+
+  expect(result.exitCode).toBe(0);
+  Bun.spawnSync([join(setup.applications, "Claude Example.app", "Contents", "MacOS", "claude-launcher")]);
+  expect(await readFile(join(setup.home, ".claude-example", "launch-record"), "utf8")).toBe(
+    `${join(setup.home, ".claude-example")}\n--user-data-dir=${join(setup.home, ".claude-example", "electron-data")}\n`,
+  );
 });
 
 test("keeps the existing wrapper when compilation fails", async () => {

@@ -101,6 +101,15 @@ async function listInstanceNames() {
   return names.filter((name) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)).sort();
 }
 
+async function resolveInstanceName(typedName) {
+  requireInstanceName(typedName);
+
+  const names = await listInstanceNames();
+  if (names.includes(typedName)) return typedName;
+
+  return names.find((name) => name.toLowerCase() === typedName.toLowerCase()) ?? typedName;
+}
+
 function plistValue(path, key) {
   const result = command("/usr/libexec/PlistBuddy", ["-c", `Print :${key}`, path]);
   return result.exitCode === 0 ? commandOutput(result) : "";
@@ -154,8 +163,8 @@ function launchDefault() {
   launch("open", ["-n", claudeApp]);
 }
 
-async function launchInstance(name) {
-  requireInstanceName(name);
+async function launchInstance(typedName) {
+  const name = await resolveInstanceName(typedName);
   const directory = instanceDir(name);
   if (!(await directoryExists(directory))) throw new UserError(`Instance '${name}' does not exist (run: cdl new ${name})`);
 
@@ -187,8 +196,8 @@ async function newInstance(name) {
   await launchInstance(name);
 }
 
-async function deleteInstance(name) {
-  requireInstanceName(name);
+async function deleteInstance(typedName) {
+  const name = await resolveInstanceName(typedName);
   const directory = instanceDir(name);
   if (!(await directoryExists(directory))) throw new UserError(`Instance '${name}' does not exist`);
 
@@ -215,8 +224,8 @@ function claudeIsRunning() {
   return false;
 }
 
-async function migrateInstance(name) {
-  requireInstanceName(name);
+async function migrateInstance(typedName) {
+  const name = await resolveInstanceName(typedName);
   if (!(await directoryExists(instanceDir(name)))) throw new UserError(`Instance '${name}' does not exist`);
 
   const target = userDataDir(name);
@@ -353,8 +362,8 @@ int main(void) {
   console.log(`Wrapper: ${wrapper} (bundle: ${id})`);
 }
 
-async function createWrapper(name) {
-  requireInstanceName(name);
+async function createWrapper(typedName) {
+  const name = await resolveInstanceName(typedName);
   if (!(await directoryExists(instanceDir(name)))) throw new UserError(`Instance '${name}' does not exist (run: cdl new ${name})`);
 
   const defaultDisplay = `${name[0].toUpperCase()}${name.slice(1)}`;
@@ -363,8 +372,8 @@ async function createWrapper(name) {
   await writeWrapper(name, display);
 }
 
-async function repair(name) {
-  requireInstanceName(name);
+async function repair(typedName) {
+  const name = await resolveInstanceName(typedName);
   if (!(await directoryExists(instanceDir(name)))) throw new UserError(`Instance '${name}' does not exist`);
 
   console.log(`Repairing symlinks for '${name}'`);
