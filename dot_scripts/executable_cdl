@@ -25,6 +25,9 @@ const claudeApp = process.env.CLAUDE_APP ?? "/Applications/Claude.app";
 const claudeBin = join(claudeApp, "Contents", "MacOS", "Claude");
 const applicationsDir = process.env.APPLICATIONS_DIR ?? "/Applications";
 const compiler = process.env.CC ?? "cc";
+const lsregister =
+  process.env.LSREGISTER ??
+  "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 const bundlePrefix = "com.anthropic.claudefordesktop";
 const sharedLinks = ["agents", "CLAUDE.md", "hooks", "plugins", "settings.json", "skills", "statusline-command.js"];
 let terminal;
@@ -349,7 +352,7 @@ int main(void) {
     throw error;
   }
 
-  command("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", wrapper]);
+  command(lsregister, ["-f", wrapper]);
   console.log(`Wrapper: ${wrapper} (bundle: ${id})`);
 }
 

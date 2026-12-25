@@ -20,6 +20,7 @@ async function fixture() {
   const applications = join(directory, "Applications");
   const bin = join(directory, "bin");
   const entrypoint = join(directory, "cdl");
+  const registrations = join(directory, "registrations");
   await mkdir(join(home, ".claude"), { recursive: true });
   await mkdir(join(app, "Contents", "MacOS"), { recursive: true });
   await mkdir(join(app, "Contents", "Resources"), { recursive: true });
@@ -29,6 +30,8 @@ async function fixture() {
   await chmod(entrypoint, 0o755);
   await writeFile(join(bin, "pgrep"), "#!/usr/bin/env bash\nexit 1\n");
   await chmod(join(bin, "pgrep"), 0o755);
+  await writeFile(join(bin, "lsregister"), `#!/usr/bin/env bash\necho "$@" >> "${registrations}"\n`);
+  await chmod(join(bin, "lsregister"), 0o755);
   await writeFile(
     join(app, "Contents", "MacOS", "Claude"),
     '#!/usr/bin/env bun\nawait Bun.write(`${process.env.CLAUDE_CONFIG_DIR}/launch-record`, `${process.env.CLAUDE_CONFIG_DIR}\\n${process.argv[2]}\\n`);\n',
@@ -36,12 +39,12 @@ async function fixture() {
   await chmod(join(app, "Contents", "MacOS", "Claude"), 0o755);
   await writeFile(join(app, "Contents", "Resources", "claude.icns"), "");
 
-  return { app, applications, bin, entrypoint, home };
+  return { app, applications, bin, entrypoint, home, registrations };
 }
 
 function run({ app, applications, bin, entrypoint, home }, args, input = "", environment = {}) {
   return Bun.spawnSync([entrypoint, ...args], {
-    env: { ...process.env, APPLICATIONS_DIR: applications, CLAUDE_APP: app, HOME: home, PATH: `${bin}:${process.env.PATH}`, ...environment },
+    env: { ...process.env, APPLICATIONS_DIR: applications, CLAUDE_APP: app, HOME: home, LSREGISTER: join(bin, "lsregister"), PATH: `${bin}:${process.env.PATH}`, ...environment },
     stderr: "pipe",
     stdin: Buffer.from(input),
     stdout: "pipe",
@@ -82,6 +85,16 @@ test("builds an isolated wrapper", async () => {
   expect(await readFile(join(setup.home, ".claude-example", "launch-record"), "utf8")).toBe(
     `${join(setup.home, ".claude-example")}\n--user-data-dir=${join(setup.home, ".claude-example", "electron-data")}\n`,
   );
+});
+
+test("registers the wrapper with macOS", async () => {
+  const setup = await fixture();
+  run(setup, ["new", "example"]);
+
+  const result = run(setup, ["wrapper", "example"], "Example\n");
+
+  expect(result.exitCode).toBe(0);
+  expect(await readFile(setup.registrations, "utf8")).toBe(`-f ${join(setup.applications, "Claude Example.app")}\n`);
 });
 
 test("keeps the existing wrapper when compilation fails", async () => {
