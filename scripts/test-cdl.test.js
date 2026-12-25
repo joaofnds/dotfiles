@@ -113,6 +113,7 @@ test("keeps the existing wrapper when compilation fails", async () => {
   const result = run(setup, ["wrapper", "example"], "Example\ny\n", { CC: compiler });
 
   expect(result.exitCode).toBe(1);
+  expect(output(result)).toContain("Failed to compile launcher");
   expect(await readFile(launcher)).toEqual(original);
   expect(await readFile(join(setup.applications, "Claude Example.app", "Contents", "Info.plist"))).toEqual(plistBefore);
   expect(await readFile(join(setup.applications, "Claude Example.app", "Contents", "Resources", "claude-icon.icns"))).toEqual(iconBefore);
