@@ -70,8 +70,7 @@ test("rejects traversal names without touching the default profile", async () =>
 
 test("builds an isolated wrapper", async () => {
   const setup = await fixture();
-  const created = run(setup, ["new", "example"]);
-  expect(created.exitCode).toBe(0);
+  await mkdir(join(setup.home, ".claude-example"));
 
   const wrapped = run(setup, ["wrapper", "example"], "Example\n");
   expect(wrapped.exitCode).toBe(0);
@@ -167,7 +166,7 @@ test("accepts a symlinked Claude.app", async () => {
   const linkedApp = join(setup.applications, "Claude.app");
   await symlink(setup.app, linkedApp);
 
-  const result = run({ ...setup, app: linkedApp }, ["list"]);
+  const result = run({ ...setup, app: linkedApp }, ["new", "example"]);
 
   expect(result.exitCode).toBe(0);
 });
@@ -222,7 +221,7 @@ test("reports an executable Claude binary", async () => {
   const result = run(setup, ["diagnose"]);
 
   expect(result.exitCode).toBe(0);
-  expect(output(result)).toContain("executable:");
+  expect(output(result)).toContain(`\nexecutable: ${join(setup.app, "Contents", "MacOS", "Claude")}`);
 });
 
 test("does not report a directory as an executable Claude binary", async () => {
