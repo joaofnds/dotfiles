@@ -22,7 +22,8 @@ reader remembers the conversation, so never restate their question, their situat
 or what they already know before answering.
 
 Keep a sentence only if the reader can act on it. Cut method, narration, checks that
-passed, mistakes undone, and any number nothing is decided on. Shorten by dropping
+passed, and mistakes undone. Leave out how many tests, runs, files or commits there
+were, unless your recommendation rests on it. Shorten by dropping
 whole findings, never by squeezing sentences. What was verified is one clause. A
 finding that is fixed and needs no decision shares one sentence with the others like
 it. An open one gets its own.
