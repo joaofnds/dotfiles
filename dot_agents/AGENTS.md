@@ -238,7 +238,8 @@ and the judgment file in every one of those turns.
   `~/.agents/rulebook/engineering.md`, `~/.agents/rulebook/testing/00-index.md`,
   which routes to its modules, and `~/.agents/rulebook/judging-a-change.md`, the
   standards a diff is held to.
-- Drawing or moving a module or service boundary: `~/.agents/rulebook/coupling.md`.
+- Drawing or moving a module or service boundary: `~/.agents/rulebook/coupling.md`,
+  and `~/.agents/rulebook/coding-style/core.md` for which way dependencies point.
 - Weighing two authors' guidance against each other:
   `~/.agents/rulebook/using-the-wiki.md` under When pages disagree.
 - Introducing a domain concept, deciding whether one term the business uses two
@@ -246,7 +247,8 @@ and the judgment file in every one of those turns.
   code to write: `~/.agents/rulebook/domain-modeling.md`.
 - Touching a data store, a queue, distributed state, a running service, or a
   pipeline that builds and deploys or publishes an artifact:
-  `~/.agents/rulebook/production.md`.
+  `~/.agents/rulebook/production.md`, and `~/.agents/rulebook/judging-a-change.md`
+  too when the change is to configuration.
 - Committing, or writing a document others read: `~/.agents/skills/delivery/SKILL.md`.
 - Starting on a failure, unexpected behavior, or slowness whose cause the request
   does not state, or on a defect met mid-task that a direct look did not explain:
@@ -267,9 +269,10 @@ A task is done when you have observed its acceptance directly, read its diff bac
 whole and changed whatever breaks a rule the files above state for it, the project's
 check is green, and what it changed is committed wherever a repository tracks it. Ask
 a `reviewer` agent for a second reading when the change is hard to undo once
-released, when untrusted input or shared data reaches it, or when part of its
-behavior is beyond what this session can observe. Give it the diff, the goal, and the
-rule files the change falls under, and leave out your assessment.
+released, when it is a document that settles something expensive to reverse, such as an
+approach, a plan, or a cause, when untrusted input or shared data reaches it, or when
+part of its behavior is beyond what this session can observe. Give it the diff, the
+goal, and the rule files the change falls under, and leave out your assessment.
 
 Two rules bind every task, whatever files it reads:
 

@@ -47,7 +47,9 @@ in production code, the first test reproduces that failure on every run through 
 production path and turns green by changing that code, since a change confined to
 the tests leaves production failing as before. Make the *simplest* change
 to green, then refactor with the test as
-safety net. Only then choose the next scenario. Pick the green tactic by confidence:
+safety net. Only then choose the next scenario. When the work did not go in that order,
+say so, since an admitted skip is worth more than a false claim. Pick the green tactic by
+confidence:
 - **Fake it**: return a literal. The next test forces generalization.
 - **Triangulate**: a second test with different inputs forces the real abstraction.
 - **Obvious implementation**: when the answer is clear, write it straight after the failing test, with no fake and no second test to force it.
@@ -69,7 +71,7 @@ Every test trades off four properties:
 You can max three at once; one always gives. A test with low protection *and* low resistance is noise: delete it.
 
 **The unit is a behavior, not a class** (Khorikov).
-"Unit test" does not mean "one class, all collaborators mocked." It means "one behavior, isolated from other *tests*." A unit test may legitimately exercise a service, a value object, and a pure helper together if they form one cohesive behavior. What makes it a unit is that it's fast, hits no I/O, and doesn't depend on other tests' state.
+"Unit test" does not mean "one class, all collaborators mocked." It means "one behavior, isolated from other *tests*." A unit test may legitimately exercise a service, a value object, and a pure helper together if they form one cohesive behavior. What makes it a unit is that it's fast, hits no I/O, and doesn't depend on other tests' state. Start a user-visible slice that crosses application boundaries outside-in. Start local behavior at the narrowest layer that can observe it, as `01-architecture-and-harness.md` §Outside-in TDD and the walking skeleton says.
 
 ---
 

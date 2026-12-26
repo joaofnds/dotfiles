@@ -33,7 +33,9 @@ another rule file names the same case, that file's rule wins.
   Guest, Interacting Tests, Resource Leakage, and Slow Test. Note: friction on the
   next reader, which covers naming, AAA structure, Eager Test, Obscure Test, Free
   Ride, Assertion Roulette, Hard-Coded Test Data, Trivial Test, and an assertion
-  weaker than the situation allows. Low regression value alone does not block.
+  weaker than the situation allows. Report friction as one entry with its list of
+  sites, so a lone rename whose only cost is a reader's mild friction earns no finding
+  of its own. Low regression value alone does not block.
 - A blocking or should-fix finding names its trigger: the caller, input,
   configuration, or sequence that reaches the defect. A note names the probe instead,
   what was searched and over what scope. An exported surface always has a nameable
@@ -41,6 +43,10 @@ another rule file names the same case, that file's rule wins.
   whose trigger resists cheap probing, a race, a production-only configuration, a
   third-party response you cannot induce, is reported as unsettled with the probe
   you could not run and your recommendation, so the reader decides it knowingly.
+- Every finding cites the rule it rests on, by file and heading, or the concrete
+  failure it causes, the requirement it misses, or the attack path it opens. Drop a
+  preference that cites none of these, since the author cannot tell it from a house
+  rule.
 - Refuting a finding takes positive disproof: the failure cannot occur, the cited
   clause doesn't say that, or the code already handles it. Report a refuted finding
   with its evidence and never drop one silently, since a silent drop looks the same
@@ -88,8 +94,10 @@ another rule file names the same case, that file's rule wins.
   violate a priority.
 - **Security.** Read the diff as an attacker. Trace each untrusted input from where
   it enters to every sink it reaches, and for each authority the code exercises, ask
-  who can invoke it. Every finding needs a concrete attack path, input to effect, so
-  "consider hardening X" without one is no finding. The Security checks below are
+  who can invoke it. A secret the change writes to the code, a log, an error, or a
+  response is a finding, since whoever can read that place holds it. Every other
+  finding needs a concrete attack path, input to effect, so "consider hardening X"
+  without one is no finding. The Security checks below are
   the house standard, beside `~/.agents/rulebook/coding-style/core.md` on hostile
   values.
 - **Testing.** The repository's runner, assertion library, layout, bootstrap, and
@@ -101,7 +109,8 @@ another rule file names the same case, that file's rule wins.
   over mockist, so never "this should mock its collaborators". The unit is a
   behavior, not a class, so a multi-collaborator test without I/O is not
   under-isolated. Never demand a Builder, DSL helper, or custom assertion without
-  citing repeated setup sites already present. For each behavior a test claims to
+  citing repeated setup sites already present, and check the repository's test
+  utilities for one first. For each behavior a test claims to
   cover, ask what could break in the subject without changing the test's outcome.
   When the answer is the named behavior itself, that is the strongest finding: the
   test reports safety it does not provide. A test low on both regression protection
