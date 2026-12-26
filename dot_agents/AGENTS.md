@@ -142,6 +142,8 @@ Clean up after yourself before every handoff:
   that turns on a fact a probe can settle is not a question, so run the probe. A
   source that supports two readings equally settles nothing, and the question goes
   back with the ambiguity named beside it.
+- Before you settle how something should behave, look up what established tools do,
+  and name them in the reply.
 - A blocker you can route around is not a blocker. Exhaust the routes inside your own
   reach first: a different tool, a different layer, a harness you build and revert.
   When you do hand one back, give the context in a line, the routes you tried with
