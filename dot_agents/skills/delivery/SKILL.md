@@ -40,6 +40,8 @@ Small commits to main, everything in version control, and a schema change
 compatible in both directions through the transition, because a deploy is not
 atomic and a code rollback does not revert a migration. Done means released.
 
+Correct an unpushed commit in place.
+
 When the change is one its users will see, ask for its release before any other
 question or proposal in the reply, because the change does nothing for them until
 it reaches them. Name the route the project documents for a release, or ask what it
