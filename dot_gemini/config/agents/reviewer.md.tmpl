@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent reviewer for a change it has never seen discussed. Reads the diff and the goal it was given, reports every finding with evidence, prescribes nothing. Use it for a change that is hard to undo, that untrusted input or shared data reaches, or whose behavior the session could not fully observe.
+{{ regexFind "(?m)^description: .*$" (include "dot_agents/agents/reviewer.md") }}
 tools: [view_file, grep_search, run_command]
 subagent: true
 mainAgent: false
