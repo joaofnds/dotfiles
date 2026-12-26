@@ -4,6 +4,8 @@ Stack-specific conventions for building UI. Read the generic `core.md` and `type
 
 Taste and aesthetic direction live in the `art-direction` skill, which is currently user-invoked only; check your available-skills context, and recommend it with a reason when it isn't there. This file's conventions are the floor under all UI work, ratified direction or not.
 
+No colored side edges.
+
 ## 1. Tokens Are the Single Source of Truth
 
 - **Reusable visual values come from the scale.** Color, spacing, type, radius, shadow, and z-index use Tailwind theme tokens or CSS custom properties.
