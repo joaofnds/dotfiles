@@ -10,9 +10,7 @@
     pkgs.yt-dlp
   ];
 
-  homebrew.brews = [
-    "backlog-md"
-  ];
+  homebrew.brews = [ ];
 
   homebrew.casks = [
     "audacity"
