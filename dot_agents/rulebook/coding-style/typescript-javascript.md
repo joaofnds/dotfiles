@@ -3,7 +3,8 @@
 Language-specific preferences for TypeScript and JavaScript projects. Read the generic `core.md` first for universal principles.
 
 ## 1. Type Safety
-- **Never use `as any`, and never cast merely to silence the compiler.** Fix owned upstream types. A narrow assertion is acceptable only when runtime evidence already establishes the type or an external declaration is demonstrably incomplete; keep it local and record the mismatch.
+- **Never use `as any`, and never cast merely to silence the compiler.** Fix owned upstream types. A narrow assertion is acceptable only when runtime evidence already establishes the type, when an external declaration is demonstrably incomplete, or when a test sends a value the type forbids to see it refused, since widening the type would let that value through everywhere. Keep it local, and record what the declaration gets wrong.
+- **`unknown` is the type of a value nobody has looked at yet.** It belongs in front of the code that parses the value. Past the parser, type the value all the way in, since `object` or `Record<string, unknown>` sends every later reader back to look again.
 - **`z.infer` represents a Zod-parsed boundary shape, not domain behavior.** Use it after Zod validation or for behavior-free DTOs. Model domain concepts with classes, modules, or functions according to their state and invariants.
 - **No clever type-level programming**: Avoid heavy conditional types, mapped types, or generic gymnastics. Write types a junior engineer can read at a glance. If a type needs a comment to explain *what* it is, it's too clever: rewrite it simpler. The type system is a tool for correctness, not a puzzle.
 - **Use sound narrowing for trusted typed values.** Discriminants, `typeof`, `Array.isArray`, `instanceof`, and sound type predicates are normal TypeScript. At an untrusted boundary, parse the complete shape with the project's schema validator instead of field-sniffing or chained assertions.
@@ -18,7 +19,7 @@ Language-specific preferences for TypeScript and JavaScript projects. Read the g
 
 ## 3. Entity Construction
 - **Explicit Construction over Merging**: Entities must explicitly map properties rather than using bulk merges like `Object.assign()`. This prevents unexpected payload parameters or DB properties from leaking into the Entity prototype.
-- **Props-object constructor is the canonical shape**: Entities take a single `props: { ... }` object and assign each field explicitly: `constructor(props: { id: string; name: string; ... }) { this.id = props.id; this.name = props.name; ... }`. No positional arguments, no builders, no `Object.assign(this, props)`. The repetition is the point: it's how you see exactly what crosses the boundary.
+- **Props-object constructor is the canonical shape**: Entities take a single object of a named type and assign each field explicitly: `constructor(props: UserProps) { this.id = props.id; this.name = props.name; ... }`. `UserProps` is the plain data a `User` is made from, and the type of one that crossed a process, since a queue or a response body delivers the data and never the instance. No positional arguments, no builders, no `Object.assign(this, props)`. The repetition is the point: it's how you see exactly what crosses the boundary.
 - **`readonly` by default**: All properties on entities, value objects, and DTOs are `readonly` unless there is a documented reason to be mutable. Use `readonly T[]` (or `ReadonlyArray<T>`) for collection properties so the array itself can't be mutated either, not just the reference.
 - **Mutation by replacement, not in-place**: Entities don't expose setters or methods that mutate in place. A state transition is a **named behavior method returning a new instance**: `order.cancel(): Order`, not `order.status = 'cancelled'` and not the service assembling the new props itself. The repository takes the returned instance and writes it. The entity is an immutable snapshot of state at one point in time; immutability changes the return type, not who owns the transition (`core.md` §Behavior lives with data). Value objects are always fully immutable, no exceptions.
 - Lightweight ORM decorators (`@Entity`, `@Property`) are acceptable if they don't introduce heavy coupling.
@@ -55,7 +56,7 @@ Language-specific preferences for TypeScript and JavaScript projects. Read the g
 
 ## 5. Testing
 - **Native Tooling**: For a new suite, prefer native modules like `node:test` and `node:assert/strict` over a heavy runner. Keep an existing suite on its runner, since a second runner beside the first is worse than either.
-- **No spy/mock frameworks**: Strictly avoid `jest.fn()` or `vi.fn()` for domain logic dependencies. Author explicit, custom Fake implementations instead (e.g., a `FakeHTTPService` that captures an array of requests and pops predefined responses).
+- **No spy/mock frameworks**: Never use `jest.fn()` or `vi.fn()`. Author explicit, custom Fake implementations instead (e.g., a `FakeHTTPService` that captures an array of requests and pops predefined responses).
 - Reset shared Fakes in lifecycle hooks; keep one-test state local.
 
 ## 6. Tooling

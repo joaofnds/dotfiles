@@ -2,12 +2,11 @@
 
 What test doubles we use, what we don't, and why. Read the gatekeeper (`00-index.md`) first.
 
-This module answers three questions:
+This module answers two questions:
 1. What kind of double is the right one for this collaborator?
 2. How do we verify: on the output, on the state, or on the interaction?
-3. When is a framework mock allowed, and when is it banned?
 
-The short version: **prefer real collaborators. Where I/O or unmanaged dependencies make that impossible, write a Fake. Framework mocks on your own code are banned.**
+The short version: **prefer real collaborators. Where I/O or unmanaged dependencies make that impossible, write a Fake. Framework mocks are banned.**
 
 ---
 
@@ -35,7 +34,7 @@ Three ways a test can know the code worked. Prefer the earliest one that express
 observable contract without hiding a boundary interaction that is itself the contract:
 
 1. **Output-based**: the function returns a value; assert on the value. Purest. Survives any refactor except changing the return type.
-2. **State-based**: the system mutates state; assert on the state afterward (read it back through the real repository, inspect a Fake's captured state).
+2. **State-based**: the system mutates state; assert on the state afterward (read it back the way it was written, through the same public interface, or inspect a Fake's captured state).
 3. **Communication-based**: the code calls a collaborator; assert on the interaction via a spy or mock. Most fragile, most coupled to implementation, hardest to refactor around.
 
 ```
@@ -78,10 +77,8 @@ If you're reaching for `toHaveBeenCalledWith` on code you own, you've coupled th
 
 ## 3. Own the seam (GOOS)
 
-Application and domain tests do not double third-party classes directly. Wrap the
-third-party in an interface you own, then fake that port. A focused adapter contract test
-may use a thin third-party Spy when the outbound call itself is the observable contract.
-The narrow mock escape hatch, below, defines that exception.
+No test doubles a third-party class. Wrap the third party in an interface you own, then
+fake that port.
 
 This is the single most load-bearing rule in this document. It's why we have `HTTPClient` (our interface), with `RealHTTPClient` (adapter wrapping the library) and `FakeHTTPClient` (deterministic in-memory double), instead of patching the library's `fetch` function. Same for `Clock`, `IDGenerator`, `UserProvider`, `TokenProvider`, `KVStore`, `Queue`. The third-party library sits behind *our* interface; tests only ever see our interface.
 
@@ -193,40 +190,9 @@ Module patching is invisible at the test's call site. It violates encapsulation,
 
 ---
 
-## 6. The narrow mock escape hatch
+## 6. No framework mock, on a library either
 
-Framework mocks, generated or inline, any form of anonymous record-and-return spy produced by a mocking library, are allowed under **strict** conditions:
-
-1. The adapter itself is the subject of a focused contract test.
-2. The interface is owned by a third-party library we don't control.
-3. The test asserts that a call happened with specific arguments because that call is the boundary contract.
-4. The mock has zero state beyond what the interaction assertion reads.
-
-Typical legal uses: verifying that a queue client's `.add()` method was called with a job payload we constructed, or that a logger received a structured event. The call itself is the contract: the library is the unmanaged outside world, and we're verifying the boundary we hand data across.
-
-The moment the mock needs `if args.x then return y`, a state machine, a queue of responses, or two interdependent methods, you have outgrown a mock. Write a Fake.
-
-```
-[LEGAL ESCAPE HATCH]: thin interaction verification on a third-party queue client
-    test "enqueues a user-created job":
-        queueClient = inlineSpy({ add: () => {} })       // mock of third-party Queue.add()
-        service = new UserCreatedPublisher(queueClient)
-
-        service.publish(userCreatedEvent)
-
-        assert queueClient.add.wasCalledWith("user.created", userCreatedEvent, anyJobOptions())
-```
-
-```
-[OUT OF BOUNDS]: mocking our own domain interface
-    test "creates user":
-        repoSpy = inlineSpy({ save: () => {} })          // ❌ our own UserRepository: must be a Fake
-        service = new UserService(repoSpy)
-
-        service.create("ada")
-
-        assert repoSpy.save.wasCalledWith({ name: "ada" })
-```
+A framework mock of a library's class answers the way its author believes the library answers, and it needs a cast because it is not what its type says. A test on it proves that our code makes the call we wrote, and stays green when the library would refuse that call. Test an adapter through the application with the real service behind it, or, where we cannot run that service, with a Fake of the port we own in the adapter's place. `01-architecture-and-harness.md` §The test pyramid says what to do with a line that no test reaches.
 
 ---
 
@@ -272,7 +238,7 @@ The test breaks if and only if the behavior breaks.
 
 ## 8. Smells that show up at this layer
 
-- **Mocking a third-party type in an application or domain test.** Wrap it, own the interface, and fake that port. Keep direct Spies inside the narrow adapter-contract exception.
+- **Mocking a third-party type.** Wrap it, own the interface, and fake that port.
 - **Mocking a type you do own.** Write a Fake.
 - **A mock with state or branching logic inside it.** It's outgrown its role. Replace with a Fake.
 - **Assertions of the form `mock.methodName.wasCalledWith(...)` on your own code.** Rewrite the verification around return value or state.

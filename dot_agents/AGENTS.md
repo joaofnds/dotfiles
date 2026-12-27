@@ -295,7 +295,8 @@ Bad news first, unsoftened. Name the verdict: proceed or stop.
 - Every project keeps a glossary of its domain terms, `GLOSSARY.md` at the root
   unless the project already has one elsewhere. Put in it the words of the field
   the software serves, the ones that exist whether or not the software does, and keep
-  a term of the implementation or the tooling out of it. Read it when you start, add
+  a term of the implementation or the tooling out of it. Group the terms under the part
+  of the domain that gives them their meaning. Read it when you start, add
   terms as you learn them, and if it's missing, create it and reference it from the
   project's `AGENTS.md` so it loads on return.
 - Memory is for what neither git nor the repo records: corrections and confirmed

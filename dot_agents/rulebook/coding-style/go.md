@@ -143,8 +143,7 @@ rules; the first is Go-specific and lives only here.
   failure line identifies the input (`03-test-aesthetics.md` §Parameterized tests).
 - **Fakes of owned ports are the default double**, hand-written, with explicit seed and reset
   per `02-mocking-roles.md` §Fakes are first-class production-style code, and the interface check as a compile-time assignment
-  (`var _ Port = (*FakePort)(nil)`). `mock.go` for mockgen output is permitted only in an adapter
-  package whose subject is a third-party contract (`02-mocking-roles.md` §The narrow mock escape hatch).
+  (`var _ Port = (*FakePort)(nil)`). Never generate one with mockgen.
 
 ## 10. Modern Go
 

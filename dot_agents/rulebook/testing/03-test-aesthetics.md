@@ -52,7 +52,7 @@ Tests are a design feedback channel, not just a verification tool. Specific pain
 |---|---|---|
 | "This test needs thirty lines of setup." | The subject has too many collaborators. | Split the subject, or introduce a coarser-grained role that owns the collaborators. |
 | "I need to fake five things to test one method." | The subject knows too much. | Invert a dependency, or replace the mock swarm with one Fake of a higher-level role. |
-| "I can't test this without peeking at private state." | The behavior isn't observable through the public API. | The API is missing a return value, event, or accessor. Add one; don't reach into internals. |
+| "I can't test this without peeking at private state or the database." | The behavior isn't observable through the public API. | The API is missing a return value, event, accessor, or endpoint. Add one; don't reach into internals. |
 | "I need a real database for this unit test." | The unit is too big, or repository concerns have leaked into the service. | Split. |
 
 **Do not silence test pain with more mocks.** The pain is the signal. Every time you reach for "I'll just mock that too", ask what the design is trying to tell you.
@@ -67,7 +67,6 @@ The top-level describe names the subject of the test:
 
 - **Unit test of a class or function** → the symbol itself, not a string. When the language allows, pass the class reference; otherwise use its bare name in lowercase. This keeps the describe in sync when the symbol is renamed.
 - **HTTP endpoint test** → the route path as a string: `"/users"`, `"/health"`, `"/auth"`.
-- **Adapter test** → the component name: `"key-value store"`, `"ID generator"`.
 
 ### 3.2 Nested describes: grouping
 
@@ -274,10 +273,10 @@ Deep-equal the full expected object when you can. A full structural match catche
     assert found == user
 ```
 
-When parts of the object are volatile or irrelevant, generated ids, timestamps, server-added fields, escape to a **containment matcher** that asserts only on the fields you name. Do not assert on volatile fields, and do not silence them by equality-checking against arbitrary literals you had to copy from a previous run.
+Assert everything the behavior promises about a value. When a value cannot be known ahead, as with a generated id, its form still is, so match a UUID as a UUID and never as any string, or inject the generator and know the value. Leave out what the behavior promises nothing about with a **containment matcher** that asserts only on the fields you name, and never with a literal copied from a previous run.
 
 ```
-[GOOD]: containment for a volatile timestamp
+[GOOD]: containment that leaves out an uptime nobody promised
     assert response.body containing { status: "ok", version: "1.0" }
 ```
 
@@ -306,7 +305,7 @@ Message-matching is legitimate only when the message itself *is* the contract: a
 When a test exercises the subject through a transport, HTTP, a queue, a message bus, assert in this order:
 
 1. **Protocol shape.** Status code, response shape, headers. The boundary's own contract.
-2. **Observable state.** The world has changed as expected: read back through the Driver or an owned public query port appropriate to the test layer.
+2. **Observable state.** The world has changed as expected: read back through the Driver.
 3. **Captured side-effects.** Outbound calls the Fake recorded (`http.requests[]`, `emails.sent[]`, `queue.enqueued[]`).
 
 Protocol shape first, because if the status is wrong the rest of the response is unreliable to read. State second, because the persisted record of truth is more authoritative than any captured interaction. Side-effects last, because they are the weakest form of verification (`02-mocking-roles.md` §Three styles of verification).
@@ -318,7 +317,7 @@ test "creates the user":
     assert response.status == 201
     assert response.body containing { name: "ada" }
 
-    assert users.findById(response.body.id).name == "ada"
+    assert driver.users.find(response.body.id).name == "ada"
 
     assert emails.sent[0].subject == "Welcome"
 ```

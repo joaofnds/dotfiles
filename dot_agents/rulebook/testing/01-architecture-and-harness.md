@@ -2,7 +2,7 @@
 
 How tests reach the system, what they treat as real, what they isolate, and how they are wired. Read the gatekeeper (`00-index.md`) first.
 
-The rules here answer one question: **how does an application-level integration or end-to-end test get a running subject without knowing its internal wiring?** Use a Harness and Driver so the test body reads like a domain specification, not a transport log. Unit tests may construct cohesive behavior directly.
+The rules here answer one question: **how does a test get a running application without knowing its internal wiring?** Use a Harness and Driver so the test body reads like a domain specification, not a transport log. Unit tests may construct cohesive behavior directly.
 
 ---
 
@@ -13,7 +13,7 @@ Tests exercise the system through its public interface. For an HTTP service that
 For application-level tests, two consequences follow:
 
 1. **Do not hand-wire the application.** Ask a Harness for a running system and receive a Driver that speaks its public language.
-2. **Do not bypass the public boundary in end-to-end test bodies.** Raw transport and database handles live behind the Harness or Driver. Focused adapter integration tests may exercise the adapter directly because it is their subject.
+2. **Stay at one level of abstraction.** A test that acts as the system's user learns every result from what the system answers, because a user has nothing else to go by. A table, a file or a topic that a person or a program outside the system reads directly is one of its answers too, and a test reads it as they do. Any other read of the database, a queue or an adapter to check a result goes around the system, and a harness method that does the reading goes around it too. When the answers cannot show that the behavior happened, the design is missing an output, so add it to the product as part of the work, such as a way to read back what was created, even where the request names none. Open it only to those who may know what it shows, and say in the reply that you added it and who can read it. The Harness keeps only the controls that make a run repeatable, such as isolating data, holding a queue or moving a clock, and none of them hands the test what is inside.
 
 ```
 [BAD]: test wires everything by hand; couples to framework details
@@ -36,20 +36,16 @@ For application-level tests, two consequences follow:
 ```
 [GOOD]: test asks the harness for a running system and drives it through a domain-shaped API
     describe "/users":
-        let harness, driver
+        let app
 
-        beforeAll:
-            harness = TestHarness.setup()
-            driver = harness.driver
+        beforeAll: app = TestHarness.setup()
+        afterAll:  app.teardown()
 
-        afterAll:
-            harness.teardown()
-
-        beforeEach: harness.db.begin()
-        afterEach:  harness.db.rollback()
+        beforeEach: app.db.begin()
+        afterEach:  app.db.rollback()
 
         test "creates user":
-            user = driver.users.create("ada")
+            user = app.driver.users.create("ada")
 
             assert user.name == "ada"
 ```
@@ -61,10 +57,9 @@ For application-level tests, two consequences follow:
 The mix is a portfolio, not a ranking. Each layer buys different properties (Khorikov's four pillars, see the gatekeeper at `00-index.md`).
 
 - **Unit tests** at the base exercise domain logic with no I/O. Fast feedback, high resistance to refactoring (when they assert on behavior, `03-test-aesthetics.md` §Tests describe observable behavior), weak at catching integration bugs.
-- **Integration tests** in the middle exercise real managed dependencies, your database, your cache, under per-test isolation. They catch schema drift, mapper errors, and transaction boundaries that unit tests cannot see.
-- **End-to-end tests** at the top exercise the full stack via the public interface. Expensive to run, brittle if overused, but indispensable for user-visible workflows.
+- **End-to-end tests** above them run the application with its real wiring, database, cache and queue, under per-test isolation, and speak to it through its public interface. They catch the schema drift, mapper errors and transaction boundaries that unit tests cannot see. They run slower, so the many cases of one piece of logic belong in unit tests.
 
-Inverted pyramids (mostly end-to-end) give slow, fragile feedback. Hourglass suites (unit + end-to-end, no integration) miss the class of bugs that lives at the integration layer.
+A repository, or another adapter over something the tests run, is there for a behavior the system shows, so end-to-end tests cover every line of it. Write no line that none of them would reach, or, where the system needs it, say in the reply that it has no test. Never test such an adapter by itself against its database or queue, since that tests the library underneath, and what we decided shows in what the system answers. Where the translation inside one is hard enough to need its own tests, make it a function without I/O and unit test that (Khorikov).
 
 **Rule of thumb when deciding where a test belongs:** "what is the narrowest layer at which this test would fail if the behavior is wrong?" Write it there.
 
@@ -98,17 +93,17 @@ Before any feature is tested this way, the project must have a **walking skeleto
     1. write failing e2e: "POST /users returns 201 with the created user"
     2. route doesn't exist → add controller stub returning a canned user → e2e still fails on persistence
     3. persistence missing → write UserService with unit tests → wire into controller
-    4. repository missing → write UserRepository with unit tests → wire into service
-    5. e2e now green; focused inner tests cover behavior that needed separate feedback
+    4. repository missing → write UserRepository → wire into service
+    5. e2e now green and covering the repository; unit tests cover the logic that needed separate feedback
 ```
 
 ---
 
 ## 4. Managed vs unmanaged dependencies
 
-For integration tests, distinguish two categories of out-of-process dependency (Khorikov). This split determines what you fake and what you run real.
+For tests that run the application, distinguish two categories of out-of-process dependency (Khorikov). This split determines what you fake and what you run real.
 
-**Managed dependencies** are state we fully own and that is not visible outside our application: our database, our cache namespace, our message broker topic. Use the **real thing** in integration tests, isolated per test (see Managed-dependency isolation, below). Faking your own database in your own integration tests is how migration bugs ship to production: a mock that "works" on a schema the real database doesn't have is worse than no test at all.
+**Managed dependencies** are state we fully own and that is not visible outside our application: our database, our cache namespace, our message broker topic. Use the **real thing**, isolated per test (see Managed-dependency isolation, below). Faking your own database in those tests is how migration bugs ship to production: a mock that "works" on a schema the real database doesn't have is worse than no test at all.
 
 **Unmanaged dependencies** are external services we don't own: third-party APIs, payment gateways, email, OAuth providers, upstream webhooks. Use a **Fake** (see `02-mocking-roles.md`). They are not our contract, we can't run a real one deterministically in CI, and the network is a shared resource that violates F.I.R.S.T.'s Repeatability.
 
@@ -124,10 +119,10 @@ Where the provider's behavior is uncertain, write a learning test that calls the
 ```
 [GOOD]: real database (isolated), faked third party
     beforeEach:
-        harness.db.begin()                                // real DB, transaction-isolated
+        app.db.begin()                                    // real DB, transaction-isolated
         paymentGateway.reset()                            // owned Fake of PaymentGateway interface
     afterEach:
-        harness.db.rollback()
+        app.db.rollback()
 ```
 
 ---
@@ -248,9 +243,10 @@ test "rejects an invalid id":
 
 ### 7.3 Drivers parse to public types
 
-A high-level Driver method returns a typed public contract or client model, not an
-unvalidated response body. Return the internal domain entity only when it genuinely is
-the public contract.
+A Driver method takes what the contract accepts, typed as narrowly as the contract is,
+since its signature is where a reader learns what to send. A high-level method returns
+a typed public contract or client model, not an unvalidated response body. Return the
+internal domain entity only when it genuinely is the public contract.
 
 ### 7.4 Drivers assert transport contracts, not domain content
 

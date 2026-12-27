@@ -6,8 +6,8 @@
 
 **Non-negotiables.**
 - TDD is the default workflow, not a preference.
-- Framework mocks on our own code are banned, even where the suite already uses them. We write Fakes.
-- Application-level integration and end-to-end tests reach a running application through a Harness and Driver. Focused adapter integration tests may exercise the adapter directly. Unit tests may construct behavior with real collaborators and boundary Fakes.
+- Framework mocks are banned, on our own code and on a library's, even where the suite already uses them. We write Fakes.
+- A test that needs the application reaches it through a Harness and Driver and learns every result from what the application answers. An adapter is tested through the application that uses it. Unit tests may construct behavior with real collaborators and boundary Fakes.
 - A test without readable Arrange / Act / Assert structure, or without a declarative behavior name, is not done.
 - Testing work that breaks a rule in these modules is not done, and neither is work where you cannot tell whether it breaks one that applies, so name the evidence that would settle it.
 
