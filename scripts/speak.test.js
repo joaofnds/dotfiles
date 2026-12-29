@@ -11,13 +11,15 @@ let python;
 let downloads;
 
 const SPEAK_WITH_FAKE_MODELS = `
-import importlib.machinery, importlib.util, os, pathlib, sys
+import importlib.machinery, importlib.util, os, pathlib, sys, threading
 
 loader = importlib.machinery.SourceFileLoader("speak", ${JSON.stringify(speakScript)})
 speak = importlib.util.module_from_spec(importlib.util.spec_from_loader("speak", loader))
 sys.modules["speak"] = speak
 loader.exec_module(speak)
 home = pathlib.Path(os.environ["HOME"])
+
+SECOND = 24000 * 2
 
 
 class FakeModel:
@@ -28,8 +30,23 @@ class FakeModel:
             raise RuntimeError("the model gave up")
         if "silence" in sentence:
             return
+        if "hang" in sentence:
+            (pathlib.Path.home() / "hanging").touch()
+            threading.Event().wait()
+        if "paragraph" in sentence:
+            yield speak.Audio(24000, bytes(int(1.5 * SECOND)))
+            return
+        if "chapter" in sentence:
+            yield speak.Audio(24000, bytes(20 * SECOND))
+            return
         words = [sentence, *(f"{name}={value}" for name, value in sorted(settings.items()))]
         yield speak.Audio(24000, f"[{' '.join(words)}]".encode())
+        if "slow" in sentence:
+            threading.Event().wait(1)
+            yield speak.Audio(24000, b"[the rest]")
+        if "endless" in sentence:
+            for _ in range(60):
+                yield speak.Audio(24000, bytes(SECOND))
 
 
 class FakeRunner:
@@ -54,22 +71,43 @@ class FakeRunner:
         return FakeModel()
 
 
-speak.main(FakeRunner(), [sys.executable, __file__], float(os.environ.get("IDLE_SECONDS", "600")))
+limits = {name: float(os.environ[f"{name.upper()}_SECONDS"]) for name in ("idle", "sound", "reply", "speech", "selection")
+          if f"{name.upper()}_SECONDS" in os.environ}
+speak.main(FakeRunner(), [sys.executable, __file__], speak.Limits(**limits))
 `;
 
+const HANG = 'hang() { while [ -d "$HOME/bin" ]; do sleep 0.1; done; exit 1; }';
+
 const FAKE_FFPLAY = `#!/bin/bash
+${HANG}
 echo "$@" > "$HOME/player-arguments"
 [ -n "$PLAYER_FAILS" ] && exit 1
 echo $$ > "$HOME/player.pid"
-cat > "$HOME/played"
-while [ -n "$PLAY_UNTIL_KILLED" ] && [ -d "$HOME/bin" ]; do
+printf '    nan M-A:    nan fd=   0 aq=   49KB vq=    0KB sq=    0B \\r' >&2
+[ "$PLAYER_HANGS" = "before the sound" ] && hang
+printf '  -0.03 M-A:  0.000 fd=   0 aq=   45KB vq=    0KB sq=    0B \\r' >&2
+[ "$PLAYER_HANGS" = "halfway" ] && hang
+[ -n "$PLAYS_IN_REAL_TIME" ] && exec "$HOME/bin/play-in-real-time" "$@"
+[ -z "$PLAY_UNTIL_KILLED" ] && exec cat > "$HOME/played"
+while [ -d "$HOME/bin" ]; do
   echo "a glitch in the audio" >&2
   echo tick >> "$HOME/ticks"
   sleep 0.1
 done
 `;
 
+const PLAY_IN_REAL_TIME = `
+import sys, time
+
+tempo = next((float(argument.removeprefix("atempo=")) for argument in sys.argv if argument.startswith("atempo=")), 1)
+while sound := sys.stdin.buffer.read(2400):
+    time.sleep(len(sound) / 48000 / tempo)
+`;
+
 const FAKE_OSASCRIPT = `#!/bin/bash
+echo $$ > "$HOME/osascript.pid"
+${HANG}
+[ -n "$SELECTION_HANGS" ] && hang
 cat "$HOME/selection.json"
 `;
 
@@ -166,7 +204,7 @@ class Speak {
     const programs = [
       [".scripts/speak", `#!/bin/sh\nexec "${python}" "${home}/speak_with_fake_models.py" "$@"\n`],
       ["bin/ffplay", FAKE_FFPLAY], ["bin/osascript", FAKE_OSASCRIPT], ["bin/fzf", FAKE_FZF],
-      ["bin/editor", FAKE_EDITOR],
+      ["bin/editor", FAKE_EDITOR], ["bin/play-in-real-time", `#!${python}${PLAY_IN_REAL_TIME}`],
     ];
     for (const [name, source] of programs) {
       await writeFile(join(home, name), source);
@@ -263,15 +301,15 @@ class Speak {
     return this.finish(this.spawn(["/bin/zsh", raycastScript], { env }));
   }
 
-  async startEndlessSpeech(text) {
-    const child = this.start([text], { env: { PLAY_UNTIL_KILLED: "1" } });
+  async startEndlessSpeech(env) {
+    const child = this.start(["endless"], { env: { PLAY_UNTIL_KILLED: "1", ...env } });
     const output = await child.stdout.getReader().read();
     expect(new TextDecoder().decode(output.value)).toBe("Speaking\n");
     return child;
   }
 
   async startAtOnce(...texts) {
-    const children = texts.map((text) => this.start([text], { env: { PLAY_UNTIL_KILLED: "1" } }));
+    const children = texts.map((text) => this.start([`${text} endless`], { env: { PLAY_UNTIL_KILLED: "1" } }));
     await Promise.all(children.map((child) => child.stdout.getReader().read()));
     return children;
   }
@@ -305,13 +343,30 @@ class Speak {
     return readFile(join(this.home, "player-arguments"), "utf8");
   }
 
-  async playerPid() {
+  playerPid() {
+    return this.pidFrom("player.pid");
+  }
+
+  osascriptPid() {
+    return this.pidFrom("osascript.pid");
+  }
+
+  async pidFrom(file) {
     while (true) {
-      const pid = await readFile(join(this.home, "player.pid"), "utf8").catch(() => "");
+      const pid = await readFile(join(this.home, file), "utf8").catch(() => "");
       if (pid) return Number(pid);
 
       await Bun.sleep(20);
     }
+  }
+
+  enginePid() {
+    return Number(Bun.spawnSync(["pgrep", "-f", `${this.home}/speak_with_fake_models.py run-engine`]).stdout.toString());
+  }
+
+  async startStuckSpeech(env) {
+    this.start(["hang"], { env });
+    while (!(await Bun.file(join(this.home, "hanging")).exists())) await Bun.sleep(20);
   }
 
   async toKeepPlaying() {
@@ -418,7 +473,7 @@ describe.concurrent("speak", () => {
 
   test("lets go of a page made of endless abbreviations", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
-    const page = speak.start([], { input: "a. ".repeat(100_000), env: { PLAY_UNTIL_KILLED: "1" } });
+    const page = speak.start([], { input: "endless. " + "a. ".repeat(100_000), env: { PLAY_UNTIL_KILLED: "1" } });
     await page.stdout.getReader().read();
 
     await speak.mustRun("hello");
@@ -572,6 +627,113 @@ voice = "miles"
       expect(result).toMatchObject({ stderr: "Error: ffplay could not play the sound.", exitCode: 1 });
     });
 
+    const NO_SOUND = "Error: No sound is coming out. If macOS asks for a permission, answer it. If not, restart the sound system: sudo killall coreaudiod";
+
+    test.each([
+      ["never starts", "before the sound", "hello", ""],
+      ["never starts on a long sentence", "before the sound", "chapter", ""],
+      ["stops halfway", "halfway", "hello", "Speaking"],
+      ["stops halfway through a long sentence", "halfway", "chapter", "Speaking"],
+    ])("reports a player that %s", async (_name, moment, text, said) => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+
+      const result = await speak.run([text], { env: { PLAYER_HANGS: moment, SOUND_SECONDS: "0.5" } });
+
+      expect(result).toEqual({ stdout: said, stderr: NO_SOUND, exitCode: 1 });
+      await processToEnd(await speak.playerPid());
+    });
+
+    test.each([["1"], ["0.5"]])("gives a sentence the time it takes at speed %s", async (speed) => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+
+      const said = await speak.mustRunWith({ PLAYS_IN_REAL_TIME: "1", SOUND_SECONDS: "0.3" }, "--speed", speed, "paragraph");
+
+      expect(said).toBe("Speaking");
+    });
+
+    test("goes on after a pause", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      const speech = speak.start(["paragraph"], { env: { PLAYS_IN_REAL_TIME: "1", SOUND_SECONDS: "0.3" } });
+      const player = await speak.playerPid();
+
+      speech.kill("SIGSTOP");
+      process.kill(player, "SIGSTOP");
+      await Bun.sleep(1600);
+      process.kill(player, "SIGCONT");
+      speech.kill("SIGCONT");
+
+      expect(await speak.finish(speech)).toEqual({ stdout: "Speaking", stderr: "", exitCode: 0 });
+    });
+
+    test("waits for a model that is slower than its speech", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+
+      await speak.mustRunWith({ SOUND_SECONDS: "0.3" }, "slow");
+
+      expect(await speak.played()).toBe("[slow][the rest]");
+    });
+
+    test("reports an app that keeps its selection", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+
+      const result = await speak.run(["--selection"], { env: { SELECTION_HANGS: "1", SELECTION_SECONDS: "0.5" } });
+
+      expect(result).toEqual({ stdout: "", stderr: "Error: The app in front did not hand over its selection.", exitCode: 1 });
+    });
+
+    test("gives up on the selection even after a second press", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      speak.start(["--selection"], { env: { SELECTION_HANGS: "1", SELECTION_SECONDS: "1" } });
+      const helper = await speak.osascriptPid();
+
+      expect(await speak.mustRun("--selection")).toBe("Stopped");
+
+      await processToEnd(helper);
+    });
+
+    const STUCK_ENGINE = "Error: The speech engine got stuck, so it was stopped. Try again.";
+
+    test("speaks again after the model got stuck", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      const stuck = await speak.run(["hang"], { env: { SPEECH_SECONDS: "1" } });
+
+      await speak.mustRun("hello");
+
+      expect(stuck).toEqual({ stdout: "", stderr: STUCK_ENGINE, exitCode: 1 });
+      expect(await speak.played()).toBe("[hello]");
+    });
+
+    test("speaks again after a stuck speech was stopped", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      await speak.startStuckSpeech();
+      expect(await speak.mustRun("--selection")).toBe("Stopped");
+
+      await speak.mustRun("hello");
+
+      expect(await speak.played()).toBe("[hello]");
+    });
+
+    test("speaks in place of a stuck speech", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      await speak.startStuckSpeech();
+
+      await speak.mustRun("hello");
+
+      expect(await speak.played()).toBe("[hello]");
+    });
+
+    test("speaks again after the engine got stuck", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      await speak.mustRun("one");
+      process.kill(speak.enginePid(), "SIGSTOP");
+      const stuck = await speak.run(["two"], { env: { REPLY_SECONDS: "0.5" } });
+
+      await speak.mustRun("three");
+
+      expect(stuck).toEqual({ stdout: "", stderr: STUCK_ENGINE, exitCode: 1 });
+      expect(await speak.played()).toBe("[three]");
+    });
+
     test("speaks again after the engine crashed", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
       const crash = await speak.run(["crash"]);
@@ -586,7 +748,7 @@ voice = "miles"
   describe("while something is playing", () => {
     test("replaces it", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
-      const first = await speak.startEndlessSpeech("first");
+      const first = await speak.startEndlessSpeech();
       const firstPlayer = await speak.playerPid();
 
       await speak.mustRun("second");
@@ -598,7 +760,7 @@ voice = "miles"
 
     test("stops it even when the settings file is broken", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
-      const speech = await speak.startEndlessSpeech("first");
+      const speech = await speak.startEndlessSpeech();
       await speak.writeConfig("speed = 9");
 
       expect(await speak.mustRun("--selection")).toBe("Stopped");
@@ -608,7 +770,7 @@ voice = "miles"
 
     test("stops it when the selection is asked for again", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
-      const first = await speak.startEndlessSpeech("first");
+      const first = await speak.startEndlessSpeech();
       const player = await speak.playerPid();
 
       const said = await speak.mustRun("--selection");
@@ -617,6 +779,16 @@ voice = "miles"
       expect(await first.exited).toBe(0);
       await processToEnd(player);
     });
+
+    test("replaces one that was suspended", async () => {
+      await using speak = await Speak.setup({ model: "maker/tiny" });
+      const suspended = await speak.startEndlessSpeech();
+      suspended.kill("SIGSTOP");
+
+      await speak.mustRun("second");
+
+      expect(await speak.played()).toBe("[second]");
+    }, 15_000);
 
     test("leaves one voice when several start at once", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
@@ -635,7 +807,7 @@ voice = "miles"
 
     test("ends the player when interrupted", async () => {
       await using speak = await Speak.setup({ model: "maker/tiny" });
-      const speech = await speak.startEndlessSpeech("first");
+      const speech = await speak.startEndlessSpeech();
       const player = await speak.playerPid();
 
       speech.kill("SIGINT");
@@ -747,7 +919,7 @@ describe.concurrent("tab completion", () => {
 describe.concurrent("speak stop", () => {
   test("stops the speech", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
-    const speech = await speak.startEndlessSpeech("first");
+    const speech = await speak.startEndlessSpeech();
 
     const said = await speak.mustRun("stop");
 
@@ -782,10 +954,19 @@ describe.concurrent("the engine", () => {
     expect(await speak.loads()).toEqual(["maker/tiny", "maker/tiny"]);
   });
 
+  test("quits even when the model is stuck", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.startStuckSpeech({ IDLE_SECONDS: "0.1" });
+    const engine = speak.enginePid();
+
+    await speak.mustRun("stop");
+
+    await processToEnd(engine);
+  });
+
   test("stays while something is playing", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
-    const speech = speak.start(["one"], { env: { IDLE_SECONDS: "0.1", PLAY_UNTIL_KILLED: "1" } });
-    await speech.stdout.getReader().read();
+    await speak.startEndlessSpeech({ IDLE_SECONDS: "0.1" });
     await speak.toKeepPlaying();
 
     expect(await speak.mustRun("stop")).toBe("Stopped");
@@ -1067,6 +1248,16 @@ describe.concurrent("speak voices", () => {
     expect(await speak.config()).toBe('model = "maker/tiny"\nspeed = 2\n\n[models."maker/tiny"]\nvoice = "miles"\n');
   });
 
+  test("saves the voice even when the engine got stuck", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.mustRun("hello");
+    process.kill(speak.enginePid(), "SIGSTOP");
+
+    const shown = await speak.runInTerminal(["voices"], { REPLY_SECONDS: "0.5" });
+
+    expect(shown).toContain("Using the voice miles");
+  });
+
   test("says when the picker is not installed", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
     await rm(join(speak.home, "bin", "fzf"));
@@ -1284,7 +1475,7 @@ describe.concurrent("a real model", () => {
 describe.concurrent("the Raycast hotkey", () => {
   test("starts speaking and lets go of Raycast", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
-    await speak.select("picked");
+    await speak.select("endless");
 
     const result = await speak.pressHotkey({ PLAY_UNTIL_KILLED: "1" });
 
@@ -1294,7 +1485,7 @@ describe.concurrent("the Raycast hotkey", () => {
 
   test("stops on the second press", async () => {
     await using speak = await Speak.setup({ model: "maker/tiny" });
-    await speak.select("picked");
+    await speak.select("endless");
     await speak.pressHotkey({ PLAY_UNTIL_KILLED: "1" });
 
     const result = await speak.pressHotkey();

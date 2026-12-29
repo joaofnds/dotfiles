@@ -53,9 +53,11 @@ STATE_FOLDER = HOME / ".local" / "state" / "speak"
 ENGINE_SOCKET = STATE_FOLDER / "engine.sock"
 ENGINE_LOCK = STATE_FOLDER / "engine.lock"
 ENGINE_LOG = STATE_FOLDER / "engine.log"
-IDLE_SECONDS = 600
 ENGINE_START_SECONDS = 20
 STOP_SECONDS = 2
+WATCH_SECONDS = 0.1
+PIECE_BYTES = 8192
+SOUND_CLOCK = re.compile(rb"\d M-A:")  # ffplay shows "nan M-A:" until the sound device takes its first sound.
 SLOWEST, FASTEST = 0.5, 4.0
 FIRST_MODEL = "gradium/phonon-31m-en"
 SAMPLE = "Hello! This is how I sound when I read to you."
@@ -70,6 +72,17 @@ os.environ.setdefault("HF_TOKEN_PATH", str(HOME / ".cache" / "huggingface" / "to
 
 type Value = str | int | float | bool
 type Settings = Mapping[str, Value]
+
+
+@dataclass(frozen=True)
+class Limits:
+    """How many seconds to wait before giving up."""
+
+    idle: float = 600
+    sound: float = 5
+    reply: float = 10
+    speech: float = 120
+    selection: float = 10
 
 
 class SpeakError(click.ClickException):
@@ -775,6 +788,7 @@ class Engine:
             has_stopped = self.speaker is not None and self.speaker.dismiss()
             is_turn = wish == "speak" or (wish == "toggle" and not has_stopped)
             if is_turn:
+                self.quit_if_model_is_stuck()
                 self.speaker = speaker
         try:
             send(connection, {"stopped": has_stopped})
@@ -788,11 +802,15 @@ class Engine:
         if not order:
             return
 
-        speech = self.model_thread.submit(self.generate, speaker, connection, json.loads(order))
+        self.model_thread.submit(self.generate, speaker, connection, json.loads(order))
         messages.read()
-        speaker.has_left.set()
-        if not speech.cancel():
-            speech.result()
+
+    def quit_if_model_is_stuck(self) -> None:
+        """Lets the waiting speak start a new engine."""
+        try:
+            self.model_thread.submit(lambda: None).result(STOP_SECONDS)
+        except TimeoutError:
+            os._exit(1)
 
     def generate(self, speaker: Speaker, connection: socket.socket, order: dict[str, Any]) -> None:
         name = order["model"]
@@ -843,6 +861,16 @@ def send(connection: socket.socket, message: dict[str, Any], attachment: bytes =
     connection.sendall(json.dumps(message, default=str).encode() + b"\n" + attachment)
 
 
+@contextlib.contextmanager
+def ending_stuck_engine(connection: socket.socket) -> Iterator[None]:
+    try:
+        yield
+    except TimeoutError:
+        with contextlib.suppress(OSError):
+            os.kill(peer_pid(connection), signal.SIGKILL)
+        raise SpeakError("The speech engine got stuck, so it was stopped. Try again.") from None
+
+
 @dataclass(frozen=True)
 class EngineCall:
     connection: socket.socket
@@ -850,26 +878,30 @@ class EngineCall:
     has_stopped: bool
 
     @classmethod
-    def open(cls, wish: Literal["speak", "toggle", "stop"]) -> EngineCall:
+    def open(cls, wish: Literal["speak", "toggle", "stop"], limits: Limits) -> EngineCall:
         connection = socket.socket(socket.AF_UNIX)
+        connection.settimeout(limits.reply)
         connection.connect(str(ENGINE_SOCKET))
-        send(connection, {"wish": wish})
         replies = connection.makefile("rb")
-        reply = replies.readline()
+        with ending_stuck_engine(connection):
+            send(connection, {"wish": wish})
+            reply = replies.readline()
         if not reply:
             raise ConnectionResetError
 
+        connection.settimeout(limits.speech)
         return cls(connection, replies, json.loads(reply)["stopped"])
 
     def speech(self, model: str, text: str, settings: Mapping[str, object]) -> Iterator[Audio]:
-        send(self.connection, {"model": model, "text": text, "settings": settings})
-        while reply := self.replies.readline():
-            message = json.loads(reply)
-            if "problem" in message:
-                raise SpeakError(message["problem"])
-            if "finished" in message:
-                return
-            yield Audio(message["rate"], self.replies.read(message["size"]))
+        with ending_stuck_engine(self.connection):
+            send(self.connection, {"model": model, "text": text, "settings": settings})
+            while reply := self.replies.readline():
+                message = json.loads(reply)
+                if "problem" in message:
+                    raise SpeakError(message["problem"])
+                if "finished" in message:
+                    return
+                yield Audio(message["rate"], self.replies.read(message["size"]))
 
         raise SpeakError(f"The speech engine stopped. See {ENGINE_LOG}")
 
@@ -878,7 +910,7 @@ class EngineCall:
 class App:
     runner: ModelRunner
     command: list[str]
-    idle_seconds: float
+    limits: Limits
     library: ModelLibrary = field(default_factory=ModelLibrary)
 
     def call_engine(self, wish: Literal["speak", "toggle"]) -> EngineCall:
@@ -886,7 +918,7 @@ class App:
         deadline = time.monotonic() + ENGINE_START_SECONDS
         while time.monotonic() < deadline:
             with contextlib.suppress(FileNotFoundError, ConnectionError):
-                return EngineCall.open(wish)
+                return EngineCall.open(wish, self.limits)
             if engine is None or engine.poll() == 0:
                 engine = self.start_engine()
             elif engine.poll() is not None:
@@ -914,30 +946,89 @@ class App:
         return self.library.require(self.pick_model(config, words))
 
 
-def play(speech: Iterable[Audio], speed: float) -> bool:
+def play(speech: Iterable[Audio], speed: float, patience: float) -> bool:
     player = None
     try:
         for audio in speech:
             if player is None:
-                player = start_player(audio.rate, speed)
-                leave_when_dismissed(player)
-                click.echo("Speaking")
-            player.stdin.write(audio.samples)
+                player = Player(audio.rate, speed, patience)
+            player.play(audio.samples)
         if player is None:
             return False
 
-        player.stdin.close()
-        if player.wait() != 0:
-            raise BrokenPipeError
+        player.finish()
     except BrokenPipeError:
+        if player and player.is_stuck:
+            raise SpeakError(
+                "No sound is coming out. If macOS asks for a permission, answer it."
+                " If not, restart the sound system: sudo killall coreaudiod"
+            ) from None
+
         raise SpeakError("ffplay could not play the sound.") from None
     finally:
         if player:
-            player.kill()
-            with contextlib.suppress(BrokenPipeError):
-                player.stdin.close()
+            player.stop()
 
     return True
+
+
+class Player:
+    def __init__(self, rate: int, speed: float, patience: float) -> None:
+        self.process = start_player(rate, speed)
+        leave_when_dismissed(self.process)
+        self.bytes_per_second = rate * 2 * speed
+        self.patience = patience
+        self.seconds_sent = 0.0
+        self.is_waiting_for_speech = False
+        self.is_stuck = False
+        self.listener = threading.Thread(target=self.listen, daemon=True)
+        self.listener.start()
+        threading.Thread(target=self.watch, daemon=True).start()
+
+    def play(self, samples: bytes) -> None:
+        self.is_waiting_for_speech = False
+        for start in range(0, len(samples), PIECE_BYTES):
+            piece = samples[start : start + PIECE_BYTES]
+            self.seconds_sent += len(piece) / self.bytes_per_second
+            self.process.stdin.write(piece)
+        self.is_waiting_for_speech = True
+
+    def finish(self) -> None:
+        self.is_waiting_for_speech = False
+        self.process.stdin.close()
+        if self.process.wait() != 0:
+            raise BrokenPipeError
+
+        self.listener.join()
+
+    def stop(self) -> None:
+        self.process.kill()
+        with contextlib.suppress(BrokenPipeError):
+            self.process.stdin.close()
+
+    def listen(self) -> None:
+        is_heard = False
+        while status := self.process.stderr.read1():
+            if not is_heard and SOUND_CLOCK.search(status):
+                is_heard = True
+                with contextlib.suppress(OSError):
+                    click.echo("Speaking")
+
+    def watch(self) -> None:
+        played = overdue = 0.0
+        while overdue < self.patience:
+            time.sleep(WATCH_SECONDS)
+            if self.process.poll() is not None:
+                return
+
+            if played < self.seconds_sent:
+                played += WATCH_SECONDS
+                overdue = 0.0
+            elif not self.is_waiting_for_speech:
+                overdue += WATCH_SECONDS
+
+        self.is_stuck = True
+        self.process.kill()
 
 
 def leave_when_dismissed(player: subprocess.Popen[bytes] | None = None) -> None:
@@ -956,10 +1047,10 @@ def start_player(rate: int, speed: float) -> Any:
     sound = ["-f", "s16le", "-ar", str(rate), "-ch_layout", "mono", "-i", "pipe:0"]
     try:
         return subprocess.Popen(
-            ["ffplay", "-nodisp", "-autoexit", "-nostats", "-loglevel", "quiet", *tempo, *sound],
+            ["ffplay", "-nodisp", "-autoexit", "-stats", "-loglevel", "quiet", *tempo, *sound],
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
         )
     except FileNotFoundError:
         raise SpeakError("Could not find ffplay. It comes with ffmpeg.") from None
@@ -1020,10 +1111,17 @@ function waitForText(clipboard, before) {
 """
 
 
-def read_selection() -> str:
+def read_selection(patience: float) -> str:
     copy = subprocess.run(
-        ["osascript", "-l", "JavaScript", "-e", COPY_SELECTION], capture_output=True, text=True, check=False
+        ["osascript", "-l", "JavaScript", "-e", COPY_SELECTION],
+        capture_output=True,
+        text=True,
+        check=False,
+        preexec_fn=lambda: signal.setitimer(signal.ITIMER_REAL, patience),  # Holds even after a second press ends speak.
     )
+    if copy.returncode == -signal.SIGALRM:
+        raise SpeakError("The app in front did not hand over its selection.")
+
     try:
         selection = json.loads(copy.stdout)
     except ValueError:
@@ -1320,19 +1418,20 @@ def say(app: App, selection: bool, model: str | None, speed: str | None, words: 
     config = Config.load()
     name = app.pick_model(config, model)
     pace = config.speed if speed is None else read_speed(speed)
-    text = read_selection() if selection else read_text(said)
+    text = read_selection(app.limits.selection) if selection else read_text(said)
     call = call or app.call_engine("speak")
     speech = call.speech(name, text, {**config.settings(name), **flags})
-    if not play(speech, pace):
+    if not play(speech, pace, app.limits.sound):
         raise SpeakError(f"{name} made no sound for this text.")
 
 
 @cli.command()
-def stop() -> None:
+@click.pass_obj
+def stop(app: App) -> None:
     """Stop what is playing."""
     has_stopped = False
     with contextlib.suppress(FileNotFoundError, ConnectionError):
-        has_stopped = EngineCall.open("stop").has_stopped
+        has_stopped = EngineCall.open("stop", app.limits).has_stopped
     click.echo("Stopped" if has_stopped else "Nothing is playing")
 
 
@@ -1470,8 +1569,8 @@ def pick_row(app: App, model: str, rows: Iterable[str]) -> str:
         )
     except FileNotFoundError:
         raise SpeakError("Could not find fzf. Install it, or list the voices with: speak voices | cat") from None
-    with contextlib.suppress(FileNotFoundError, ConnectionError):
-        EngineCall.open("stop")
+    with contextlib.suppress(FileNotFoundError, ConnectionError, SpeakError):
+        EngineCall.open("stop", app.limits)
 
     return picker.stdout.rstrip("\n")
 
@@ -1546,13 +1645,14 @@ def edit(app: App) -> None:
 @cli.command(hidden=True)
 @click.pass_obj
 def run_engine(app: App) -> None:
-    Engine(app.runner, Idleness(app.idle_seconds, time.monotonic)).serve()
+    Engine(app.runner, Idleness(app.limits.idle, time.monotonic)).serve()
+    os._exit(0)  # A normal exit waits for the model, which may be stuck.
 
 
-def main(runner: ModelRunner, command: list[str], idle_seconds: float) -> None:
+def main(runner: ModelRunner, command: list[str], limits: Limits) -> None:
     os.chdir("/")  # The libraries would take a folder with a model's name for the model.
-    cli(obj=App(runner, command, idle_seconds), prog_name="speak")
+    cli(obj=App(runner, command, limits), prog_name="speak")
 
 
 if __name__ == "__main__":
-    main(MlxRunner(), [sys.executable, __file__], IDLE_SECONDS)
+    main(MlxRunner(), [sys.executable, __file__], Limits())
