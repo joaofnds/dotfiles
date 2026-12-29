@@ -961,7 +961,7 @@ def play(speech: Iterable[Audio], speed: float, patience: float) -> bool:
         if player and player.is_stuck:
             raise SpeakError(
                 "No sound is coming out. If macOS asks for a permission, answer it."
-                " If not, restart the sound system: sudo killall coreaudiod"
+                " If not, restart the sound system: sudo killall -9 coreaudiod"
             ) from None
 
         raise SpeakError("ffplay could not play the sound.") from None

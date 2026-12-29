@@ -627,7 +627,7 @@ voice = "miles"
       expect(result).toMatchObject({ stderr: "Error: ffplay could not play the sound.", exitCode: 1 });
     });
 
-    const NO_SOUND = "Error: No sound is coming out. If macOS asks for a permission, answer it. If not, restart the sound system: sudo killall coreaudiod";
+    const NO_SOUND = "Error: No sound is coming out. If macOS asks for a permission, answer it. If not, restart the sound system: sudo killall -9 coreaudiod";
 
     test.each([
       ["never starts", "before the sound", "hello", ""],
