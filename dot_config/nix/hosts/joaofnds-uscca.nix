@@ -7,7 +7,6 @@
   system.defaults.dock.persistent-apps = [
     "/Applications/Brave Browser.app"
     "/Applications/Rex.app"
-    "/Applications/Zed.app"
     "/Applications/Trunk.app"
     "/Applications/Obsidian.app"
     "/System/Applications/Mail.app"
