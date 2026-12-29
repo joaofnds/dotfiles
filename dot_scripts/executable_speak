@@ -42,6 +42,7 @@ from typing import IO, TYPE_CHECKING, Any, Literal, NoReturn, Protocol
 import click
 
 if TYPE_CHECKING:
+    from click.shell_completion import CompletionItem
     from huggingface_hub import CachedRepoInfo, ModelInfo
     from tomlkit import TOMLDocument
 
@@ -85,11 +86,18 @@ class Setting:
     kind: type[str | int | float | bool]
     default: object
 
+    @property
+    def takes(self) -> str:
+        if self.name == "voice":
+            return "a name"
+
+        return {bool: "true or false", int: "a whole number", float: "a number", str: "a text"}[self.kind]
+
     def read(self, value: object) -> Value:
         text = str(value)
         if self.kind is bool:
             if text.lower() not in SWITCH:
-                raise SpeakError(f'{self.name} needs on or off, not "{text}".')
+                raise SpeakError(f'{self.name} needs true or false, not "{text}".')
             return SWITCH[text.lower()]
 
         try:
@@ -128,6 +136,35 @@ def read_speed(value: object) -> float:
             return speed
 
     raise SpeakError(f'speed needs a number from {SLOWEST:g} to {FASTEST:g}, not "{value}".')
+
+
+@dataclass(frozen=True)
+class SettingInfo:
+    name: str
+    takes: str
+    about: str
+    saved: object
+    default: object
+
+    @property
+    def now(self) -> str:
+        if self.saved is not None:
+            return show_value(self.saved)
+
+        return "the model's own" if self.default is None else f"{show_value(self.default)} (default)"
+
+    @property
+    def flag(self) -> str:
+        return "--" + self.name.replace("_", "-")
+
+    @property
+    def sentence(self) -> str:
+        return f"{sentence_of(self.about)}Takes {self.takes}, now {self.now}."
+
+    @property
+    def guide(self) -> str:
+        takes = self.takes if self.default is None else f"{self.takes}, {show_value(self.default)} unless set"
+        return f"{self.name}: {takes}. {sentence_of(self.about)}".rstrip()
 
 
 def read_settings(model: str, known: list[Setting], given: Mapping[str, object]) -> dict[str, Value]:
@@ -182,6 +219,31 @@ class Config:
     def settings(self, model: str) -> dict[str, object]:
         return dict(self.document.unwrap().get("models", {}).get(model, {}))
 
+    def explain(self, guides: Mapping[str, list[str]]) -> None:
+        import tomlkit
+        from tomlkit.items import Comment, Table, Whitespace
+
+        if CONFIG_GUIDE not in self.document.as_string():
+            self.document = tomlkit.parse(f"{CONFIG_GUIDE}\n{self.document.as_string()}")
+        models = self.document.setdefault("models", tomlkit.table(is_super_table=True))
+        written_first = sorted(guides, key=lambda model: model not in models)
+        for model in written_first if isinstance(models, Table) else ():
+            table = models.get(model, tomlkit.table())
+            missing = [line for line in guides[model] if f"# {line.split(':')[0]}: " not in table.as_string()]
+            if not isinstance(table, Table) or not missing:
+                continue
+
+            explained = tomlkit.table()
+            for line in missing:
+                explained.add(tomlkit.comment(line))
+            for name, item in table.value.body:
+                if name is not None:
+                    explained.add(name, item)
+                elif isinstance(item, (Comment, Whitespace)):
+                    explained.add(item)
+            models[model] = explained
+        self.save()
+
     def use_model(self, model: str) -> None:
         self.document["model"] = model
         self.save()
@@ -227,6 +289,9 @@ class FoundModel:
 
 
 class ModelLibrary:
+    def downloads(self) -> dict[str, int]:
+        return {name: repo.size_on_disk for name, repo in self._repos().items()}
+
     def installed(self) -> dict[str, int]:
         return {name: repo.size_on_disk for name, repo in self._repos().items() if is_speech_model(name)}
 
@@ -488,6 +553,17 @@ def library_module(model: str) -> tuple[Any, str]:
     return get_model_and_args(model_type_from_config(model_config(model)) or parts[0], parts)
 
 
+KOKORO_LANGUAGES = {
+    "a": "English (US)",
+    "b": "English (UK)",
+    "e": "Spanish",
+    "f": "French",
+    "h": "Hindi",
+    "i": "Italian",
+    "p": "Portuguese",
+}
+
+
 def is_kokoro(model: str) -> bool:
     return library_module(model)[1] == "kokoro"
 
@@ -499,8 +575,12 @@ def stored_voices(model: str) -> list[Voice]:
     folder = model_folder(model)
     names = [file.stem for name in ("voices", "embeddings") for file in sorted((folder / name).glob("*.safetensors"))]
     if is_kokoro(model):
-        # Its Japanese and Mandarin voices, j and z, need packages that are not installed here.
-        names = [name for name in names if name[0] not in "jz"]
+        # Its Japanese and Mandarin voices are left out, because they need packages that are not installed here.
+        return [
+            Voice(name, f"{KOKORO_LANGUAGES[name[0]]}, {'female' if name[1:2] == 'f' else 'male'}")
+            for name in names
+            if name[0] in KOKORO_LANGUAGES
+        ]
 
     return [Voice(name, "") for name in names]
 
@@ -508,6 +588,13 @@ def stored_voices(model: str) -> list[Voice]:
 def built_in_voices(model: Any) -> list[Voice]:
     names = getattr(model, "voices", None) or getattr(model, "supported_speakers", None) or []
     return [Voice(str(name), "") for name in names]
+
+
+def stored_defaults(model: str) -> dict[str, object]:
+    file = model_folder(model) / "generation_config.json"
+    generation = json.loads(file.read_text("utf-8")) if file.exists() else {}
+    own = {"temperature": config["temp"]} if "temp" in (config := model_config(model)) else {}
+    return {**(generation if isinstance(generation, dict) else {}), **own}
 
 
 class MlxRunner:
@@ -518,11 +605,13 @@ class MlxRunner:
         module, family = library_module(model)
         generate = inspect.unwrap(module.Model.generate)
         used_names = {step.argval for step in dis.get_instructions(generate) if step.opname.startswith("LOAD")}
+        stored = stored_defaults(model)
         return [
-            Setting(name, kind, None if parameter.default is parameter.empty or name == "lang_code" else parameter.default)
+            Setting(name, kind, default)
             for name, parameter in inspect.signature(generate).parameters.items()
             if name in used_names and name not in IGNORED.get(family, ()) and not PLUMBING.fullmatch(name)
             if (kind := str if name == "voice" else kind_of(parameter.annotation, parameter.default))
+            for default in [default_of(name, parameter.default, stored)]
         ]
 
     def voices(self, model: str) -> list[Voice]:
@@ -560,6 +649,14 @@ def kind_of(annotation: object, default: object) -> type[str | int | float | boo
             return kind
 
     return next((kind for kind in kinds if type(default) is kind), None)
+
+
+def default_of(name: str, in_code: object, stored: Mapping[str, object]) -> object:
+    if name == "lang_code":  # Its default in the code is not used: the language follows the voice or the text.
+        return None
+
+    known = in_code if isinstance(in_code, (str, int, float)) else stored.get(name)
+    return known if isinstance(known, (str, int, float)) else None
 
 
 ABBREVIATION = re.compile(r"\b(?:[A-Z]|(?i:mr|mrs|ms|dr|sr|jr|st|prof|dra|sra|vs|etc|approx|\w\.\w))\.$")
@@ -988,9 +1085,13 @@ def show_size(size: int) -> str:
 
 def show_value(value: object) -> str:
     if isinstance(value, bool):
-        return "on" if value else "off"
+        return str(value).lower()
 
-    return str(value)
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def sentence_of(text: str) -> str:
+    return f"{text[0].upper()}{text[1:]}. " if text else ""
 
 
 def show_table(rows: Iterable[tuple[str, ...]]) -> None:
@@ -1022,22 +1123,157 @@ HELP = {
 }
 
 
+CONFIG_GUIDE = f"""\
+# The settings of speak, read again on every run. Lines that start with # only explain.
+# Put a setting of a model under its name, as in: voice = "NAME"
+# Text goes in quotes. Numbers, true and false do not.
+#
+# model: the model that speaks. See: speak models
+# speed: {SLOWEST:g} to {FASTEST:g}, 1 unless set. Pace, shared by every model.
+"""
+
+
+def describe_settings(app: App, model: str | None) -> tuple[str, list[SettingInfo]]:
+    config = Config.load()
+    name = app.pick_downloaded_model(config, model)
+    saved = config.settings(name)
+    speed = config.speed if "speed" in config.document else None
+    return name, [
+        SettingInfo("speed", f"{SLOWEST:g} to {FASTEST:g}", "pace, shared by every model", speed, 1.0),
+        *(
+            SettingInfo(setting.name, setting.takes, HELP.get(setting.name, ""), saved.get(setting.name), setting.default)
+            for setting in app.runner.settings(name)
+        ),
+    ]
+
+
+def write_settings(context: click.Context, formatter: click.HelpFormatter, as_flags: bool) -> None:
+    try:
+        model, settings = describe_settings(context.obj, context.params.get("model"))
+    except SpeakError as error:
+        with formatter.section("Settings"):
+            formatter.write_text(error.message)
+        return
+
+    with formatter.section(f"Settings of {model}"):
+        formatter.write_dl([(info.flag if as_flags else info.name, info.sentence) for info in settings])
+
+
+def matching(incomplete: str, choices: Mapping[str, str]) -> list[CompletionItem]:
+    from click.shell_completion import CompletionItem
+
+    return [
+        CompletionItem(value, help=about or None)
+        for value, about in choices.items()
+        if incomplete.lower() in value.lower()
+    ]
+
+
+def setting_choices(context: click.Context) -> dict[str, str]:
+    with contextlib.suppress(SpeakError):
+        return {info.name: info.about for info in describe_settings(context.obj, context.params.get("model"))[1]}
+
+    return {}
+
+
+def value_choices(context: click.Context, name: str) -> dict[str, str]:
+    app: App = context.obj
+    with contextlib.suppress(SpeakError):
+        model = app.pick_downloaded_model(Config.load(), context.params.get("model"))
+        if name == "voice":
+            return {voice.name: voice.about for voice in app.runner.voices(model)}
+        if any(setting.name == name and setting.kind is bool for setting in app.runner.settings(model)):
+            return {"true": "", "false": ""}
+
+    return {}
+
+
+def complete_model(context: click.Context, param: click.Parameter, incomplete: str) -> list[CompletionItem]:
+    installed = context.obj.library.installed()
+    return matching(incomplete, {name: show_size(size) for name, size in installed.items()})
+
+
+def complete_download(context: click.Context, param: click.Parameter, incomplete: str) -> list[CompletionItem]:
+    downloads = context.obj.library.downloads()
+    return matching(incomplete, {name: show_size(size) for name, size in downloads.items()})
+
+
+def complete_name(context: click.Context, param: click.Parameter, incomplete: str) -> list[CompletionItem]:
+    return matching(incomplete, setting_choices(context))
+
+
+def complete_value(context: click.Context, param: click.Parameter, incomplete: str) -> list[CompletionItem]:
+    return matching(incomplete, value_choices(context, setting_name(context.params["name"] or "")))
+
+
+def complete_word(context: click.Context, param: click.Parameter, incomplete: str) -> list[CompletionItem]:
+    words = context.params["words"]
+    if not words or not words[-1].startswith("--"):
+        return []
+
+    return matching(incomplete, value_choices(context, setting_name(words[-1].removeprefix("--"))))
+
+
+class SettingCommand(click.Command):
+    def format_options(self, context: click.Context, formatter: click.HelpFormatter) -> None:
+        super().format_options(context, formatter)
+        write_settings(context, formatter, as_flags=False)
+
+
+class SayCommand(click.Command):
+    def format_options(self, context: click.Context, formatter: click.HelpFormatter) -> None:
+        super().format_options(context, formatter)
+        write_settings(context, formatter, as_flags=True)
+
+    def shell_complete(self, context: click.Context, incomplete: str) -> list[CompletionItem]:
+        flags = {f"--{name.replace('_', '-')}": about for name, about in setting_choices(context).items()}
+        return [*super().shell_complete(context, incomplete), *matching(incomplete, flags)]
+
+
 class OrderedGroup(click.Group):
     def list_commands(self, context: click.Context) -> list[str]:
         return list(self.commands)
 
 
 class SpeakGroup(OrderedGroup):
+    def format_usage(self, context: click.Context, formatter: click.HelpFormatter) -> None:
+        formatter.write_usage("speak", "[--SETTING VALUE]... TEXT")
+        formatter.write_usage("speak", "COMMAND", prefix="       ")
+
+    def format_options(self, context: click.Context, formatter: click.HelpFormatter) -> None:
+        self.format_commands(context, formatter)
+        self.commands["say"].format_options(self.speaking(context), formatter)
+
+    def speaking(self, context: click.Context) -> click.Context:
+        return self.commands["say"].make_context("say", [], parent=context, resilient_parsing=True)
+
+    def shell_complete(self, context: click.Context, incomplete: str) -> list[CompletionItem]:
+        if incomplete.startswith("-"):
+            return self.commands["say"].shell_complete(self.speaking(context), incomplete)
+
+        return super().shell_complete(context, incomplete)
+
     def parse_args(self, context: click.Context, args: list[str]) -> list[str]:
-        if not args and sys.stdin.isatty():
+        if context.resilient_parsing and not args:
+            return super().parse_args(context, args)
+
+        if args and args[0] == "help":
+            args = [*args[1:], "--help"]
+        elif not args and sys.stdin.isatty():
             args = ["--help"]
-        elif not args or args[0] not in [*self.commands, *context.help_option_names]:
+        if not args or args[0] not in [*self.commands, *context.help_option_names]:
             args = ["say", *args]
 
         return super().parse_args(context, args)
 
 
-another_model = click.option("--model", help="Another downloaded model. Part of its name is enough.")
+another_model = click.option(
+    "--model",
+    metavar="NAME",
+    is_eager=True,
+    shell_complete=complete_model,
+    help="Another downloaded model. Part of its name is enough.",
+)
 
 
 @click.group(
@@ -1046,10 +1282,12 @@ another_model = click.option("--model", help="Another downloaded model. Part of 
     epilog="""\b
 Examples:
   speak "hello there"
-  speak --speed 1.25 --voice zoey "hello there"
+  speak --speed 1.25 "hello there"
   pbpaste | speak
+  speak voices
+  speak set speed 1.25
   speak models search qwen
-  speak set speed 1.25""",
+  speak help set""",
 )
 def cli() -> None:
     """Read text aloud with speech models that run on this Mac.
@@ -1058,16 +1296,16 @@ def cli() -> None:
     """
 
 
-@cli.command(context_settings={"ignore_unknown_options": True}, options_metavar="[--SETTING VALUE]...")
+@cli.command(cls=SayCommand, context_settings={"ignore_unknown_options": True}, options_metavar="[--SETTING VALUE]...")
 @click.option("--selection", is_flag=True, help="Speak the text selected in the frontmost app, or stop if something is playing.")
 @another_model
-@click.option("--speed", help=f"Pace, from {SLOWEST:g} to {FASTEST:g}. The pitch stays the same.")
-@click.argument("words", nargs=-1, type=click.UNPROCESSED, metavar="[TEXT]...")
+@click.option("--speed", hidden=True)
+@click.argument("words", nargs=-1, type=click.UNPROCESSED, shell_complete=complete_word, metavar="[TEXT]...")
 @click.pass_obj
 def say(app: App, selection: bool, model: str | None, speed: str | None, words: tuple[str, ...]) -> None:
     """Read text aloud. Reads piped text when none is given.
 
-    Anything "speak settings" lists can be changed for one run, as in --voice zoey.
+    Every setting below can be changed for one run, as in --speed 1.25.
     """
     said, flags = split_flags(words)
     if selection and said:
@@ -1101,7 +1339,10 @@ def stop() -> None:
 @cli.group(cls=OrderedGroup, invoke_without_command=True)
 @click.pass_context
 def models(context: click.Context) -> None:
-    """List, find, download, switch and remove models."""
+    """List, find, download, switch and remove models.
+
+    On its own it lists the ones you have.
+    """
     if context.invoked_subcommand:
         return
 
@@ -1120,10 +1361,13 @@ def models(context: click.Context) -> None:
 @models.command()
 @click.argument("words", nargs=-1)
 @click.option("--language", metavar="CODE", help="Only models for this language, such as pt or en.")
-@click.option("--limit", type=click.IntRange(1, 100), default=20, show_default=True, help="How many to show.")
+@click.option("--limit", metavar="N", type=click.IntRange(1, 100), default=20, show_default=True, help="How many to show.")
 @click.pass_obj
 def search(app: App, words: tuple[str, ...], language: str | None, limit: int) -> None:
-    """Find models on Hugging Face that run on this Mac, most downloaded first."""
+    """Find models that run on this Mac.
+
+    Looks on Hugging Face and shows the most downloaded first.
+    """
     go_online()
     installed = app.library.installed()
     found = app.library.search(" ".join(words), language, limit)
@@ -1164,7 +1408,7 @@ def download(app: App, model: str) -> None:
 
 
 @models.command()
-@click.argument("model")
+@click.argument("model", shell_complete=complete_model)
 @click.pass_obj
 def use(app: App, model: str) -> None:
     """Switch to a downloaded model. Part of its name is enough."""
@@ -1174,7 +1418,7 @@ def use(app: App, model: str) -> None:
 
 
 @models.command()
-@click.argument("model")
+@click.argument("model", shell_complete=complete_download)
 @click.pass_obj
 def remove(app: App, model: str) -> None:
     """Delete a downloaded model, by its full name. Its settings are kept."""
@@ -1187,7 +1431,10 @@ def remove(app: App, model: str) -> None:
 @another_model
 @click.pass_obj
 def voices(app: App, model: str | None) -> None:
-    """Hear the voices of the model and save one."""
+    """Hear the voices of the model and save one.
+
+    Piped into another command, it prints them as a list.
+    """
     config = Config.load()
     name = app.pick_downloaded_model(config, model)
     known = app.runner.voices(name)
@@ -1213,7 +1460,7 @@ def pick_row(app: App, model: str, rows: Iterable[str]) -> str:
         picker = subprocess.run(
             [
                 "fzf",
-                "--header=tab plays a sample, enter saves the voice",
+                "--header=type to filter, tab plays a sample, enter saves the voice",
                 f"--bind=tab:execute-silent({sample} --voice {{1}} >/dev/null 2>&1 &)",
             ],
             input="\n".join(rows),
@@ -1229,31 +1476,30 @@ def pick_row(app: App, model: str, rows: Iterable[str]) -> str:
     return picker.stdout.rstrip("\n")
 
 
-@cli.command()
+@cli.command(cls=SettingCommand)
 @another_model
 @click.pass_obj
 def settings(app: App, model: str | None) -> None:
-    """Show the settings of the model and their values."""
-    config = Config.load()
-    name = app.pick_downloaded_model(config, model)
-    saved = config.settings(name)
-    rows = [("  speed", f"{config.speed:g}", f"{SLOWEST:g} to {FASTEST:g}, shared by every model")]
-    for setting in app.runner.settings(name):
-        default = "default" if setting.default is None else f"{show_value(setting.default)} (default)"
-        value = show_value(saved[setting.name]) if setting.name in saved else default
-        rows.append((f"  {setting.name}", value, HELP.get(setting.name, "")))
+    """Show every setting, its value and what it takes."""
+    name, known = describe_settings(app, model)
     click.echo(name)
-    show_table(rows)
-    click.echo(f"\nSaved in {CONFIG_FILE}")
+    show_table((f"  {info.name}", info.now, info.takes, info.about) for info in known)
+    click.echo(f"""
+Save one          speak set speed 1.25
+Change one run    speak --speed 1.25 "hello"
+Undo a saved one  speak unset speed
+Edit them all     speak edit
+
+They are saved in {CONFIG_FILE}""")
 
 
-@cli.command("set")
-@click.argument("name")
-@click.argument("value")
+@cli.command("set", cls=SettingCommand)
+@click.argument("name", shell_complete=complete_name)
+@click.argument("value", shell_complete=complete_value)
 @another_model
 @click.pass_obj
 def set_setting(app: App, name: str, value: str, model: str | None) -> None:
-    """Save a setting, as in: speak set voice zoey"""
+    """Save a setting, as in: speak set speed 1.25"""
     config = Config.load()
     target = app.pick_downloaded_model(config, model)
     name = setting_name(name)
@@ -1273,8 +1519,8 @@ def set_setting(app: App, name: str, value: str, model: str | None) -> None:
     click.echo(f"{name} is now {show_value(saved)} for {target}")
 
 
-@cli.command()
-@click.argument("name")
+@cli.command(cls=SettingCommand)
+@click.argument("name", shell_complete=complete_name)
 @another_model
 @click.pass_obj
 def unset(app: App, name: str, model: str | None) -> None:
@@ -1287,10 +1533,11 @@ def unset(app: App, name: str, model: str | None) -> None:
 
 
 @cli.command()
-def edit() -> None:
-    """Open the settings file in your editor."""
-    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.touch()
+@click.pass_obj
+def edit(app: App) -> None:
+    """Open the settings file, with every setting explained in it."""
+    guides = {model: [info.guide for info in describe_settings(app, model)[1][1:]] for model in app.library.installed()}
+    Config.load().explain(guides)
     editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "open -t"
     subprocess.run([*shlex.split(editor), str(CONFIG_FILE)], check=False)
     Config.load()

@@ -79,7 +79,8 @@ tail -n 1
 `;
 
 const FAKE_EDITOR = `#!/bin/bash
-echo "$EDITED" > "$1"
+[ -n "$EDITED" ] && echo "$EDITED" > "$1"
+true
 `;
 
 class FakeHub {
@@ -279,6 +280,14 @@ class Speak {
     await writeFile(join(this.home, "selection.json"), JSON.stringify({ trusted, text }));
   }
 
+  async complete(typed) {
+    const { stdout } = await this.run([], {
+      env: { _SPEAK_COMPLETE: "zsh_complete", COMP_WORDS: typed, COMP_CWORD: String(typed.split(" ").length - 1) },
+    });
+    const lines = stdout.split("\n");
+    return lines.filter((_line, index) => index % 3 === 1);
+  }
+
   async writeConfig(content) {
     await mkdir(join(this.home, ".config", "speak"), { recursive: true });
     await writeFile(this.configFile, content);
@@ -476,7 +485,7 @@ voice = "miles"
       ["a setting the model lacks", ["--pitch", "2", "hello"], 'maker/tiny has no setting "pitch". It has voice, temperature, top_k, loud.'],
       ["a setting without a value", ["hello", "--voice"], "--voice needs a value."],
       ["a value of the wrong kind", ["--top-k", "1.5", "hello"], 'top_k needs a whole number, not "1.5".'],
-      ["a switch that is neither on nor off", ["--loud", "very", "hello"], 'loud needs on or off, not "very".'],
+      ["a switch that is neither on nor off", ["--loud", "very", "hello"], 'loud needs true or false, not "very".'],
       ["a speed out of range", ["--speed", "9", "hello"], 'speed needs a number from 0.5 to 4, not "9".'],
       ["a model that was not downloaded", ["--model", "maker/new", "hello"], '"maker/new" is not downloaded. Run: speak models download maker/new'],
       ["to run without text", [], 'Nothing to say. Try: speak "hello there"'],
@@ -638,10 +647,101 @@ voice = "miles"
   });
 });
 
-test.each([["-h"], ["--help"]])("speak %s explains itself", async (flag) => {
-  await using speak = await Speak.setup();
+describe.concurrent("help", () => {
+  const settingNames = (page) => [...page.matchAll(/^ {2}(?:--)?(speed|voice|temperature|top[_-]k|loud)\b/gm)].map(([, name]) => name);
 
-  expect(await speak.mustRun(flag)).toStartWith("Usage: speak");
+  test.each([
+    ["speak -h", ["-h"]],
+    ["speak --help", ["--help"]],
+    ["speak help", ["help"]],
+  ])("%s shows the commands and everything that can be changed", async (_name, args) => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    const page = await speak.mustRun(...args);
+
+    expect(page).toStartWith("Usage: speak");
+    expect(page).toMatch(/^ {2}voices /m);
+    expect(settingNames(page)).toEqual(["speed", "voice", "temperature", "top-k", "loud"]);
+  });
+
+  test.each([
+    ["say", ["speed", "voice", "temperature", "top-k", "loud"]],
+    ["set", ["speed", "voice", "temperature", "top_k", "loud"]],
+    ["unset", ["speed", "voice", "temperature", "top_k", "loud"]],
+    ["settings", ["speed", "voice", "temperature", "top_k", "loud"]],
+  ])("speak %s --help names every setting", async (command, names) => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    expect(settingNames(await speak.mustRun(command, "--help"))).toEqual(names);
+  });
+
+  test("says what a setting does, takes and is now", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.mustRun("set", "voice", "zoey");
+
+    const page = (await speak.mustRun("set", "--help")).replaceAll(/\s+/g, " ");
+
+    expect(page).toContain("Settings of maker/tiny:");
+    expect(page).toContain("voice Who speaks, see: speak voices. Takes a name, now zoey.");
+    expect(page).toContain("temperature Higher varies more, lower is steadier. Takes a number, now 0.7 (default).");
+  });
+
+  test("follows the model that is asked about", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    expect(await speak.mustRun("set", "--model", "grand", "--help")).toContain("Settings of maker/grand");
+  });
+
+  test("speak help takes the name of a command", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    expect(await speak.mustRun("help", "models", "search")).toBe(await speak.mustRun("models", "search", "--help"));
+  });
+
+  test("still works before the first model", async () => {
+    await using speak = await Speak.setup();
+
+    const page = await speak.mustRun("--help");
+
+    expect(page).toStartWith("Usage: speak");
+    expect(page).toContain("speak models download");
+  });
+
+  test("still works when the settings file is broken", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.writeConfig("speed = = 2");
+
+    const page = await speak.mustRun("set", "--help");
+
+    expect(page).toStartWith("Usage: speak set");
+    expect(page.replaceAll(/\s+/g, " ")).toContain("is not valid.");
+  });
+});
+
+describe.concurrent("tab completion", () => {
+  test.each([
+    ["the commands", "speak s", ["say", "stop", "settings", "set"]],
+    ["the flags", "speak --", ["--selection", "--model", "--help", "--speed", "--voice", "--temperature", "--top-k", "--loud"]],
+    ["the voices for a flag", "speak --voice ", ["zoey", "miles"]],
+    ["a voice that was started", "speak hello --voice mi", ["miles"]],
+    ["the names to save", "speak set ", ["speed", "voice", "temperature", "top_k", "loud"]],
+    ["the voices to save", "speak set voice ", ["zoey", "miles"]],
+    ["both sides of a switch", "speak set loud ", ["true", "false"]],
+    ["the models to use", "speak models use ", ["maker/grand", "maker/tiny"]],
+    ["a model by part of its name", "speak --model gra", ["maker/grand"]],
+    ["the models to remove", "speak models remove ", ["maker/grand", "maker/tiny"]],
+    ["nothing while typing a text", "speak hello ", []],
+  ])("offers %s", async (_name, typed, offered) => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    expect(await speak.complete(typed)).toEqual(offered);
+  });
+
+  test("stays quiet before the first model", async () => {
+    await using speak = await Speak.setup();
+
+    expect(await speak.complete("speak set ")).toEqual([]);
+  });
 });
 
 describe.concurrent("speak stop", () => {
@@ -994,8 +1094,25 @@ describe.concurrent("speak settings", () => {
 
     expect(shown).toContain("maker/tiny");
     expect(shown).toContain(speak.configFile);
-    const rows = Object.fromEntries(shown.split("\n").map((line) => line.trim().split(/ {2,}/)).map(([name, value]) => [name, value]));
-    expect(rows).toMatchObject({ speed: "1.5", voice: "default", temperature: "0.7 (default)", top_k: "9", loud: "off (default)" });
+    const rows = shown.split("\n").map((line) => line.trim().split(/ {2,}/)).filter((row) => row.length > 2);
+    expect(rows).toEqual([
+      ["speed", "1.5", "0.5 to 4", "pace, shared by every model"],
+      ["voice", "the model's own", "a name", "who speaks, see: speak voices"],
+      ["temperature", "0.7 (default)", "a number", "higher varies more, lower is steadier"],
+      ["top_k", "9", "a whole number", "lower is steadier"],
+      ["loud", "false (default)", "true or false"],
+    ]);
+  });
+
+  test("says how to change them", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+
+    const shown = await speak.mustRun("settings");
+
+    expect(shown).toContain("speak set speed 1.25");
+    expect(shown).toContain('speak --speed 1.25 "hello"');
+    expect(shown).toContain("speak unset speed");
+    expect(shown).toContain("speak edit");
   });
 
   test("saves one and keeps the rest of the file", async () => {
@@ -1064,12 +1181,47 @@ describe.concurrent("speak settings", () => {
 
     expect(await speak.mustRun("models")).toContain("* maker/grand");
   });
+
+  test("explains every setting in the file, once", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.writeConfig('# my notes\nmodel = "maker/tiny"  # the good one\n\n[models."maker/tiny"]\ntop_k = 9  # calm\n');
+
+    await speak.mustRunWith({ EDITOR: "editor" }, "edit");
+    await speak.mustRunWith({ EDITOR: "editor" }, "edit");
+    await speak.mustRun("set", "voice", "zoey");
+
+    const guide = [
+      "# voice: a name. Who speaks, see: speak voices.",
+      "# temperature: a number, 0.7 unless set. Higher varies more, lower is steadier.",
+      "# top_k: a whole number, 50 unless set. Lower is steadier.",
+      "# loud: true or false, false unless set.",
+    ].join("\n");
+    const config = await speak.config();
+    expect(config).toContain("# speed: 0.5 to 4, 1 unless set.");
+    expect(config.slice(config.indexOf("# my notes"))).toBe(
+      `# my notes\nmodel = "maker/tiny"  # the good one\n\n[models."maker/tiny"]\n${guide}\ntop_k = 9  # calm\nvoice = "zoey"\n\n[models."maker/grand"]\n${guide}\n`,
+    );
+  });
+
+  test.each([
+    ["dotted names", 'model = "maker/tiny"\nmodels."maker/tiny".top_k = 9\n'],
+    ["a table in one line", 'model = "maker/tiny"\n[models]\n"maker/tiny" = { top_k = 9 }\n'],
+    ["everything in one line", 'model = "maker/tiny"\nmodels = { "maker/tiny" = { top_k = 9 } }\n'],
+  ])("keeps settings that are written with %s", async (_name, content) => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    await speak.writeConfig(content);
+
+    await speak.mustRunWith({ EDITOR: "editor" }, "edit");
+    await speak.mustRun("hello");
+
+    expect(await speak.played()).toBe("[hello top_k=9]");
+  });
 });
 
 describe.concurrent("a real model", () => {
   const KOKORO = {
     type: "kokoro",
-    files: { "voices/af_heart.safetensors": "1", "voices/jf_alpha.safetensors": "2", "voices/zm_yunxi.safetensors": "3" },
+    files: { "voices/af_heart.safetensors": "1", "voices/bm_george.safetensors": "4", "voices/jf_alpha.safetensors": "2", "voices/zm_yunxi.safetensors": "3" },
   };
   const PHONON_VOICES = `
 ## 🇺🇸 English (US)
@@ -1086,7 +1238,7 @@ describe.concurrent("a real model", () => {
 
     const { stdout, stderr } = await speak.runWithRealModels(["voices", "--model", "kokoro"]);
 
-    expect({ stdout, stderr }).toEqual({ stdout: "af_heart", stderr: "" });
+    expect({ stdout, stderr }).toEqual({ stdout: "af_heart   English (US), female\nbm_george  English (UK), male", stderr: "" });
   }, 30_000);
 
   test("shows the settings that Kokoro takes", async () => {
@@ -1096,8 +1248,25 @@ describe.concurrent("a real model", () => {
 
     const { stdout } = await speak.runWithRealModels(["settings", "--model", "kokoro"]);
 
-    const rows = stdout.split("\n").map((line) => line.trim().split(/ {2,}/)).filter((row) => row.length > 1);
-    expect(rows.map(([name, value]) => [name, value])).toEqual([["speed", "1"], ["voice", expect.any(String)], ["lang_code", "default"]]);
+    const rows = stdout.split("\n").map((line) => line.trim().split(/ {2,}/)).filter((row) => row.length === 4);
+    expect(rows.map(([name, value]) => [name, value])).toEqual([["speed", "1 (default)"], ["voice", "the model's own"], ["lang_code", "the model's own"]]);
+  }, 30_000);
+
+  test.each([
+    ["the model's settings", { "config.json": '{"model_type": "gradium_phonon_tts", "temp": 0.8}' }],
+    ["both places, where only the first is used", {
+      "config.json": '{"model_type": "gradium_phonon_tts", "temp": 0.8}', "generation_config.json": '{"temperature": 0.3}',
+    }],
+    ["a file of its own", { "generation_config.json": '{"temperature": 0.8, "top_k": [1]}' }],
+  ])("finds the default that is kept in %s", async (_name, files) => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    speak.hub.add("gradium/phonon-voices", { files: { "voices/zoey.safetensors": "1" } });
+    speak.hub.add("maker/phonon", { type: "gradium_phonon_tts", files });
+    await speak.mustDownload("maker/phonon");
+
+    const { stdout } = await speak.runWithRealModels(["settings", "--model", "phonon"]);
+
+    expect(stdout).toMatch(/^ {2}temperature +0\.8 \(default\) /m);
   }, 30_000);
 
   test("reads the Phonon voices from their list", async () => {
