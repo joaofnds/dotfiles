@@ -563,15 +563,18 @@ def kind_of(annotation: object, default: object) -> type[str | int | float | boo
 
 
 ABBREVIATION = re.compile(r"\b(?:[A-Z]|(?i:mr|mrs|ms|dr|sr|jr|st|prof|dra|sra|vs|etc|approx|\w\.\w))\.$")
+SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|(?<=[.!?][\"'”’»)\]])\s+|\n|(?<=[。！？])(?![。！？”’」』）])")
 LONGEST_SENTENCE = 400
 MOST_JOINED = 6
 
 
 def sentences(text: str) -> Iterator[str]:
-    from mlx_audio.tts.generate import iter_sentences
-
     held: list[str] = []
-    for sentence in iter_sentences([unwrap_lines(text)]):
+    for part in SENTENCE_BREAK.split(unwrap_lines(text)):
+        sentence = part.strip()
+        if not re.search(r"\w", sentence):
+            continue
+
         held.append(sentence)
         if len(held) == MOST_JOINED or not ABBREVIATION.search(sentence):
             yield from textwrap.wrap(" ".join(held), LONGEST_SENTENCE)
@@ -646,7 +649,6 @@ class Engine:
             server.bind(str(ENGINE_SOCKET))
             server.listen()
             server.settimeout(min(1, self.idleness.limit))
-            self.model_thread.submit(lambda: list(sentences("")))
             while not self.idleness.is_over:
                 with contextlib.suppress(TimeoutError):
                     connection, _ = server.accept()

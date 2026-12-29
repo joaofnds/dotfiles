@@ -235,8 +235,12 @@ class Speak {
     return { stdout: stdout.trimEnd(), stderr: stderr.trimEnd(), exitCode };
   }
 
-  async mustRun(...args) {
-    const result = await this.run(args);
+  mustRun(...args) {
+    return this.mustRunWith({}, ...args);
+  }
+
+  async mustRunWith(env, ...args) {
+    const result = await this.run(args, { env });
     expect(result).toMatchObject({ stderr: "", exitCode: 0 });
     return result.stdout;
   }
@@ -378,6 +382,9 @@ describe.concurrent("speak", () => {
     ["keeps a title with its name", "Ask Dr. Smith today. He knows.", "[Ask Dr. Smith today.][He knows.]"],
     ["keeps initials and short forms together", "See J. Doe, e.g. at 5 p.m. today. Bye.", "[See J. Doe, e.g. at 5 p.m. today.][Bye.]"],
     ["ends a sentence at a short word", "Yes. I like it. We go on.", "[Yes.][I like it.][We go on.]"],
+    ["keeps a closing quote with its sentence", 'He said "Go." Then he left. (Really!) Yes.', '[He said "Go."][Then he left.][(Really!)][Yes.]'],
+    ["keeps numbers and names with dots whole", "Python 3.12 reads config.toml now. Good.", "[Python 3.12 reads config.toml now.][Good.]"],
+    ["skips lines without words", "One.\n---\n* * *\nTwo.", "[One.][Two.]"],
     ["joins a line that was wrapped", "the end of a\nlong line", "[the end of a long line]"],
     ["pauses between list items", "Apples\nPears", "[Apples][Pears]"],
     ["splits a sentence that never ends", "word ".repeat(100), `[${"word ".repeat(80).trim()}][${"word ".repeat(20).trim()}]`],
@@ -387,6 +394,17 @@ describe.concurrent("speak", () => {
     await speak.mustRun(text);
 
     expect(await speak.played()).toBe(spoken);
+  });
+
+  test("leaves the sound system to the player", async () => {
+    await using speak = await Speak.setup({ model: "maker/tiny" });
+    const modules = join(speak.home, "modules");
+    await mkdir(modules);
+    await writeFile(join(modules, "sounddevice.py"), `open(${JSON.stringify(join(speak.home, "opened-sound"))}, "w")\n`);
+
+    await speak.mustRunWith({ PYTHONPATH: modules }, "hello");
+
+    expect(await readdir(speak.home)).not.toContain("opened-sound");
   });
 
   test("lets go of a page made of endless abbreviations", async () => {
