@@ -1,0 +1,1309 @@
+#!/usr/bin/env -S uv run --locked --script
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = [
+#   "click",
+#   "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+#   "espeakng-loader",
+#   "httpx2",
+#   "huggingface-hub",
+#   "misaki",
+#   "mlx-audio[tts]==0.6.13",
+#   "num2words",
+#   "phonemizer-fork",
+#   "spacy",
+#   "tomlkit",
+# ]
+# ///
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import json
+import os
+import re
+import shlex
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import textwrap
+import threading
+import time
+import traceback
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+from fnmatch import fnmatch
+from pathlib import Path
+from typing import IO, TYPE_CHECKING, Any, Literal, NoReturn, Protocol
+
+import click
+
+if TYPE_CHECKING:
+    from huggingface_hub import CachedRepoInfo, ModelInfo
+    from tomlkit import TOMLDocument
+
+HOME = Path.home()
+CONFIG_FILE = HOME / ".config" / "speak" / "config.toml"
+CACHE_FOLDER = HOME / ".cache" / "speak"
+STATE_FOLDER = HOME / ".local" / "state" / "speak"
+ENGINE_SOCKET = STATE_FOLDER / "engine.sock"
+ENGINE_LOCK = STATE_FOLDER / "engine.lock"
+ENGINE_LOG = STATE_FOLDER / "engine.log"
+IDLE_SECONDS = 600
+ENGINE_START_SECONDS = 20
+STOP_SECONDS = 2
+SLOWEST, FASTEST = 0.5, 4.0
+FIRST_MODEL = "gradium/phonon-31m-en"
+SAMPLE = "Hello! This is how I sound when I read to you."
+
+os.environ["HF_HOME"] = str(CACHE_FOLDER)
+os.environ["HF_HUB_CACHE"] = str(CACHE_FOLDER / "hub")
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["TRANSFORMERS_VERBOSITY"] = "error"
+os.environ.setdefault("HF_TOKEN_PATH", str(HOME / ".cache" / "huggingface" / "token"))
+
+type Value = str | int | float | bool
+type Settings = Mapping[str, Value]
+
+
+class SpeakError(click.ClickException):
+    def __init__(self, message: str) -> None:
+        super().__init__(one_line(message))
+
+
+SWITCH = {"on": True, "true": True, "off": False, "false": False}
+
+
+@dataclass(frozen=True)
+class Setting:
+    name: str
+    kind: type[str | int | float | bool]
+    default: object
+
+    def read(self, value: object) -> Value:
+        text = str(value)
+        if self.kind is bool:
+            if text.lower() not in SWITCH:
+                raise SpeakError(f'{self.name} needs on or off, not "{text}".')
+            return SWITCH[text.lower()]
+
+        try:
+            return self.kind(text)
+        except ValueError:
+            wanted = "a whole number" if self.kind is int else "a number"
+            raise SpeakError(f'{self.name} needs {wanted}, not "{text}".') from None
+
+
+@dataclass(frozen=True)
+class Voice:
+    name: str
+    about: str
+
+
+@dataclass(frozen=True)
+class Audio:
+    rate: int
+    samples: bytes
+
+
+class SpeechModel(Protocol):
+    def speak(self, sentence: str, settings: Settings) -> Iterable[Audio]: ...
+
+
+class ModelRunner(Protocol):
+    def settings(self, model: str) -> list[Setting]: ...
+    def voices(self, model: str) -> list[Voice]: ...
+    def load(self, model: str) -> SpeechModel: ...
+
+
+def read_speed(value: object) -> float:
+    with contextlib.suppress(ValueError):
+        speed = float(str(value))
+        if SLOWEST <= speed <= FASTEST:
+            return speed
+
+    raise SpeakError(f'speed needs a number from {SLOWEST:g} to {FASTEST:g}, not "{value}".')
+
+
+def read_settings(model: str, known: list[Setting], given: Mapping[str, object]) -> dict[str, Value]:
+    by_name = {setting.name: setting for setting in known}
+    for name in given:
+        if name not in by_name:
+            refuse_setting(model, name, by_name)
+
+    return {name: by_name[name].read(value) for name, value in given.items()}
+
+
+def refuse_setting(model: str, name: str, known: Iterable[str]) -> NoReturn:
+    raise SpeakError(f'{model} has no setting "{name}". It has {", ".join(known)}.')
+
+
+class Config:
+    def __init__(self, document: TOMLDocument) -> None:
+        self.document = document
+
+    @classmethod
+    def load(cls) -> Config:
+        import tomlkit
+
+        try:
+            config = cls(tomlkit.parse(CONFIG_FILE.read_text("utf-8") if CONFIG_FILE.exists() else ""))
+        except ValueError as error:
+            raise SpeakError(f"{CONFIG_FILE} is not valid. {error}") from None
+
+        config.check()
+        return config
+
+    def check(self) -> None:
+        plain = self.document.unwrap()
+        models = plain.pop("models", {})
+        model = plain.pop("model", "")
+        plain.pop("speed", None)
+        if plain:
+            raise SpeakError(f'{CONFIG_FILE} has an unknown entry "{next(iter(plain))}". It takes model, speed and models.')
+        if not isinstance(model, str):
+            raise SpeakError(f"{CONFIG_FILE}: model needs a name in quotes.")
+        if not isinstance(models, dict) or not all(isinstance(table, dict) for table in models.values()):
+            raise SpeakError(f'{CONFIG_FILE}: give each model its own [models."name"] table.')
+
+    @property
+    def model(self) -> str | None:
+        return self.document.unwrap().get("model")
+
+    @property
+    def speed(self) -> float:
+        return read_speed(self.document.unwrap().get("speed", 1.0))
+
+    def settings(self, model: str) -> dict[str, object]:
+        return dict(self.document.unwrap().get("models", {}).get(model, {}))
+
+    def use_model(self, model: str) -> None:
+        self.document["model"] = model
+        self.save()
+
+    def forget_model(self, model: str) -> None:
+        if self.model == model:
+            self.document.remove("model")
+            self.save()
+
+    def set(self, model: str, name: str, value: Value) -> None:
+        import tomlkit
+
+        if name == "speed":
+            self.document["speed"] = value
+        else:
+            models = self.document.setdefault("models", tomlkit.table(is_super_table=True))
+            models.setdefault(model, tomlkit.table())[name] = value
+        self.save()
+
+    def unset(self, model: str, name: str) -> None:
+        table: Any = self.document if name == "speed" else self.document.get("models", {}).get(model, {})
+        if name not in table:
+            raise SpeakError(f'"{name}" is not saved for {model}.')
+
+        table.remove(name)
+        self.save()
+
+    def save(self) -> None:
+        import tomlkit
+
+        CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        draft = CONFIG_FILE.with_suffix(".new")
+        draft.write_text(tomlkit.dumps(self.document))
+        draft.replace(CONFIG_FILE.resolve())
+
+
+@dataclass(frozen=True)
+class FoundModel:
+    name: str
+    size: int
+    license: str
+    is_gated: bool
+
+
+class ModelLibrary:
+    def installed(self) -> dict[str, int]:
+        return {name: repo.size_on_disk for name, repo in self._repos().items() if is_speech_model(name)}
+
+    def shared_files(self) -> dict[str, int]:
+        return {name: repo.size_on_disk for name, repo in self._repos().items() if not is_speech_model(name)}
+
+    def require(self, model: str) -> str:
+        if model not in self._repos() or not is_speech_model(model):
+            raise SpeakError(f'"{model}" is not downloaded. See: speak models')
+
+        return model
+
+    def find(self, words: str) -> str:
+        names = list(self.installed())
+        if words in names:
+            return words
+
+        matches = [name for name in names if words.lower() in name.lower()]
+        if not matches:
+            raise SpeakError(f'"{words}" is not downloaded. Run: speak models download {words}')
+        if len(matches) > 1:
+            raise SpeakError(f'"{words}" matches several models: {", ".join(matches)}.')
+
+        return matches[0]
+
+    def search(self, words: str, language: str | None, limit: int) -> list[FoundModel]:
+        from huggingface_hub import HfApi
+
+        with reaching_hub():
+            candidates = HfApi().list_models(
+                search=words or None,
+                filter=language,
+                pipeline_tag="text-to-speech",
+                sort="downloads",
+                limit=200,
+                expand=["config", "downloads", "gated", "tags"],
+            )
+            names = [candidate.id for candidate in candidates if runs_here(candidate)]
+            with ThreadPoolExecutor(8) as pool:
+                found = list(pool.map(self.look_up, names[:limit]))
+
+        return [model for model in found if model.size < usable_memory()]
+
+    def look_up(self, model: str) -> FoundModel:
+        from huggingface_hub import HfApi
+        from huggingface_hub.errors import HFValidationError, RepositoryNotFoundError
+        from mlx_audio.utils import DEFAULT_ALLOW_PATTERNS
+
+        try:
+            with reaching_hub():
+                info = HfApi().model_info(model, files_metadata=True)
+        except HFValidationError:
+            raise SpeakError(f'"{model}" is not a model name. Copy one from: speak models search') from None
+        except RepositoryNotFoundError:
+            raise SpeakError(f"Hugging Face has no model called {model}.") from None
+        if not runs_here(info):
+            raise SpeakError(f"{model} is not a speech model that runs here.")
+
+        wanted = [file for file in info.siblings or [] if any(fnmatch(file.rfilename, p) for p in DEFAULT_ALLOW_PATTERNS)]
+        return FoundModel(
+            name=model,
+            size=sum(file.size or 0 for file in wanted),
+            license=one_line(str(getattr(info.card_data, "license", None) or "unknown")),
+            is_gated=bool(info.gated),
+        )
+
+    def download(self, model: str) -> None:
+        from huggingface_hub import snapshot_download
+        from huggingface_hub.errors import GatedRepoError
+        from mlx_audio.utils import get_model_path
+
+        try:
+            with reaching_hub():
+                get_model_path(model)
+                if not is_speech_model(model):
+                    self.remove(model)
+                    raise SpeakError(f"{model} is not a speech model that runs here.")
+                if is_phonon(model):
+                    snapshot_download(PHONON_VOICES, allow_patterns=PHONON_VOICE_FILES)
+        except GatedRepoError:
+            page = f"https://huggingface.co/{model}"
+            raise SpeakError(
+                f"{model} needs a Hugging Face login. Accept its terms at {page}, then run: uvx hf auth login"
+            ) from None
+
+    def remove(self, model: str) -> int:
+        from huggingface_hub import scan_cache_dir
+
+        repo = self._repos().get(model)
+        if repo is None:
+            raise SpeakError(f'"{model}" is not the full name of a download. See: speak models')
+
+        # The library picks what to delete by commit, and two repositories can hold the same commit.
+        only_this = replace(scan_cache_dir(), repos=frozenset([repo]))
+        removal = only_this.delete_revisions(*(revision.commit_hash for revision in repo.revisions))
+        removal.execute()
+        return removal.expected_freed_size
+
+    def _repos(self) -> dict[str, CachedRepoInfo]:
+        from huggingface_hub import scan_cache_dir
+        from huggingface_hub.errors import CacheNotFound
+
+        try:
+            repos = scan_cache_dir().repos
+        except CacheNotFound:
+            return {}
+
+        return {repo.repo_id: repo for repo in sorted(repos, key=lambda repo: repo.repo_id)}
+
+
+@contextlib.contextmanager
+def reaching_hub() -> Iterator[None]:
+    from httpx2 import HTTPError
+    from huggingface_hub.errors import RepositoryNotFoundError, XetDownloadError
+
+    try:
+        yield
+    except RepositoryNotFoundError:
+        raise
+    except HTTPError as error:
+        raise SpeakError(f"Could not reach Hugging Face. {first_line(error)}") from None
+    except (OSError, XetDownloadError) as error:
+        raise SpeakError(f"The download failed. {first_line(error)}") from None
+
+
+def go_online() -> None:
+    del os.environ["HF_HUB_OFFLINE"], os.environ["HF_HUB_DISABLE_PROGRESS_BARS"]
+
+
+def runs_here(info: ModelInfo) -> bool:
+    config = info.config or {}
+    tags = info.tags or []
+    if "mlx" in tags:
+        return can_speak(config, info.id)
+
+    return "safetensors" in tags and can_speak(config)
+
+
+def can_speak(config: dict[str, Any], name: str = "") -> bool:
+    from mlx_audio.registry import classify_model, model_type_from_config
+
+    try:
+        return classify_model(model_type_from_config(config) or "", name) == "tts"
+    except (AttributeError, TypeError):  # Anyone can publish a config, so it can hold anything.
+        return False
+
+
+def usable_memory() -> float:
+    return 0.75 * os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+
+
+def model_folder(model: str) -> Path:
+    from mlx_audio.utils import DEFAULT_ALLOW_PATTERNS
+
+    return downloaded_folder(model, DEFAULT_ALLOW_PATTERNS)
+
+
+def downloaded_folder(name: str, files: list[str]) -> Path:
+    from huggingface_hub import snapshot_download
+
+    return Path(snapshot_download(name, allow_patterns=files, local_files_only=True))
+
+
+def model_config(model: str) -> dict[str, Any]:
+    from mlx_audio.utils import load_config
+
+    return load_config(model_folder(model))
+
+
+def is_speech_model(model: str) -> bool:
+    try:
+        return can_speak(model_config(model), model)
+    except (OSError, ValueError):
+        return False
+
+
+PHONON_VOICES = "gradium/phonon-voices"
+PHONON_VOICE_FILES = ["README.md", "voices/*"]
+PLUMBING = re.compile(
+    r"text|verbose|speed|stream.*|warmup_.*|chunk_size|clean_text|first_chunk_frames|frames_after_eos|input_ids"
+    r"|ref_.*|reference_prompt|prompt_text|audio_prompt_sr|sample_rate|split_pattern|(max|min)_(new_)?(tokens|frames)"
+)
+IGNORED = {"chatterbox_turbo": {"cfg_weight", "exaggeration", "min_p"}}
+SEED = 0
+
+
+def is_phonon(model: str) -> bool:
+    config = model_config(model)
+    has_own_voices = "voice_name" in json.dumps(config)
+    return config.get("model_type") == "gradium_phonon_tts" and not has_own_voices
+
+
+def phonon_voices() -> dict[str, tuple[Voice, Path]]:
+    folder = downloaded_folder(PHONON_VOICES, PHONON_VOICE_FILES)
+    voices = {}
+    language = gender = ""
+    for line in (folder / "README.md").read_text().splitlines():
+        if heading := re.match(r"## \W*(.+)", line):
+            language, gender = heading[1], ""
+        elif subheading := re.match(r"\*\*(Female|Male)\*\*", line):
+            gender = f", {subheading[1].lower()}"
+        elif row := re.match(r"\|(?: *\d+ *\|)? *([^|`]+?) *\| *`([\w-]+)`", line):
+            name = row[1].lower().replace(" ", "-")
+            voices[name] = Voice(name, language + gender), folder / "voices" / f"{row[2]}.safetensors"
+
+    return voices
+
+
+def check_voice(model: str, voice: object, known: list[Voice]) -> None:
+    if known and voice not in {each.name for each in known}:
+        raise SpeakError(f'{model} has no voice "{voice}". Run: speak voices --model {model}')
+
+
+class MlxModel:
+    def __init__(self, name: str, model: Any, voices: list[Voice]) -> None:
+        self.name = name
+        self.model = model
+        self.voices = voices
+
+    def speak(self, sentence: str, settings: Settings) -> Iterator[Audio]:
+        import mlx.core as mx
+        import numpy as np
+        from mlx_audio.utils import promote_bfloat16_audio
+
+        mx.random.seed(SEED)
+        options = {**settings, **self.voice_options(settings)}
+        for result in self.model.generate(
+            text=sentence, stream=True, streaming_interval=0.5, verbose=False, **options
+        ):
+            samples = np.array(promote_bfloat16_audio(result.audio), dtype=np.float32)
+            if samples.ndim > 1:
+                samples = samples.mean(axis=int(np.argmin(samples.shape)))
+            pcm = (samples.clip(-1, 1) * 32767).astype("<i2")
+            yield Audio(result.sample_rate, pcm.tobytes())
+
+        mx.clear_cache()
+
+    def voice_options(self, settings: Settings) -> dict[str, Value]:
+        voice = settings.get("voice")
+        if voice is None:
+            speakers = getattr(self.model, "supported_speakers", None)
+            return {"voice": speakers[0]} if speakers else {}
+
+        check_voice(self.name, voice, self.voices)
+        if is_phonon(self.name):
+            return {"voice": str(phonon_voices()[str(voice)][1])}
+        if is_kokoro(self.name) and "lang_code" not in settings:
+            return {"lang_code": str(voice)[0]}
+
+        return {}
+
+
+def library_module(model: str) -> tuple[Any, str]:
+    from mlx_audio.registry import model_type_from_config
+    from mlx_audio.tts.utils import get_model_and_args
+    from mlx_audio.utils import get_model_name_parts
+
+    parts = get_model_name_parts(model)
+    return get_model_and_args(model_type_from_config(model_config(model)) or parts[0], parts)
+
+
+def is_kokoro(model: str) -> bool:
+    return library_module(model)[1] == "kokoro"
+
+
+def stored_voices(model: str) -> list[Voice]:
+    if is_phonon(model):
+        return [voice for voice, _ in phonon_voices().values()]
+
+    folder = model_folder(model)
+    names = [file.stem for name in ("voices", "embeddings") for file in sorted((folder / name).glob("*.safetensors"))]
+    if is_kokoro(model):
+        # Its Japanese and Mandarin voices, j and z, need packages that are not installed here.
+        names = [name for name in names if name[0] not in "jz"]
+
+    return [Voice(name, "") for name in names]
+
+
+def built_in_voices(model: Any) -> list[Voice]:
+    names = getattr(model, "voices", None) or getattr(model, "supported_speakers", None) or []
+    return [Voice(str(name), "") for name in names]
+
+
+class MlxRunner:
+    def settings(self, model: str) -> list[Setting]:
+        import dis
+        import inspect
+
+        module, family = library_module(model)
+        generate = inspect.unwrap(module.Model.generate)
+        used_names = {step.argval for step in dis.get_instructions(generate) if step.opname.startswith("LOAD")}
+        return [
+            Setting(name, kind, None if parameter.default is parameter.empty or name == "lang_code" else parameter.default)
+            for name, parameter in inspect.signature(generate).parameters.items()
+            if name in used_names and name not in IGNORED.get(family, ()) and not PLUMBING.fullmatch(name)
+            if (kind := str if name == "voice" else kind_of(parameter.annotation, parameter.default))
+        ]
+
+    def voices(self, model: str) -> list[Voice]:
+        from mlx_audio.tts.utils import load
+
+        stored = stored_voices(model)
+        if stored:
+            return stored
+
+        with quiet_library():
+            return built_in_voices(load(model, lazy=True))
+
+    def load(self, model: str) -> MlxModel:
+        from mlx_audio.tts.utils import load
+
+        loaded = load(model)
+        return MlxModel(model, loaded, stored_voices(model) or built_in_voices(loaded))
+
+
+@contextlib.contextmanager
+def quiet_library() -> Iterator[None]:
+    with open(os.devnull, "r+") as nowhere, contextlib.redirect_stdout(nowhere):
+        # A library that asks whether to run code from a model must get no answer, since its question is hidden.
+        terminal, sys.stdin = sys.stdin, nowhere
+        try:
+            yield
+        finally:
+            sys.stdin = terminal
+
+
+def kind_of(annotation: object, default: object) -> type[str | int | float | bool] | None:
+    kinds = (bool, float, int, str)
+    for kind in kinds:
+        if re.search(rf"\b{kind.__name__}\b", str(annotation)):
+            return kind
+
+    return next((kind for kind in kinds if type(default) is kind), None)
+
+
+ABBREVIATION = re.compile(r"\b(?:[A-Z]|(?i:mr|mrs|ms|dr|sr|jr|st|prof|dra|sra|vs|etc|approx|\w\.\w))\.$")
+LONGEST_SENTENCE = 400
+MOST_JOINED = 6
+
+
+def sentences(text: str) -> Iterator[str]:
+    from mlx_audio.tts.generate import iter_sentences
+
+    held: list[str] = []
+    for sentence in iter_sentences([unwrap_lines(text)]):
+        held.append(sentence)
+        if len(held) == MOST_JOINED or not ABBREVIATION.search(sentence):
+            yield from textwrap.wrap(" ".join(held), LONGEST_SENTENCE)
+            held.clear()
+
+    yield from textwrap.wrap(" ".join(held), LONGEST_SENTENCE)
+
+
+def unwrap_lines(text: str) -> str:
+    return re.sub(
+        r"(?<=\S)[ \t]*\r?\n[ \t]*(\S)",
+        lambda line_break: (" " if line_break[1].islower() else "\n") + line_break[1],
+        text,
+    )
+
+
+class Idleness:
+    def __init__(self, limit: float, now: Callable[[], float]) -> None:
+        self.limit = limit
+        self.now = now
+        self.lock = threading.Lock()
+        self.visitors = 0
+        self.since = now()
+
+    def begin_visit(self) -> None:
+        with self.lock:
+            self.visitors += 1
+
+    def end_visit(self) -> None:
+        with self.lock:
+            self.visitors -= 1
+            self.since = self.now()
+
+    @property
+    def is_over(self) -> bool:
+        with self.lock:
+            return self.visitors == 0 and self.now() - self.since >= self.limit
+
+
+@dataclass(frozen=True)
+class Speaker:
+    pid: int
+    has_left: threading.Event = field(default_factory=threading.Event)
+
+    def dismiss(self) -> bool:
+        if self.has_left.is_set():
+            return False
+
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(self.pid, signal.SIGTERM)
+        return self.has_left.wait(STOP_SECONDS)
+
+
+class Engine:
+    def __init__(self, runner: ModelRunner, idleness: Idleness) -> None:
+        self.runner = runner
+        self.idleness = idleness
+        self.library = ModelLibrary()
+        self.handover = threading.Lock()
+        self.speaker: Speaker | None = None
+        self.model_thread = ThreadPoolExecutor(max_workers=1)
+        self.loaded: tuple[str, SpeechModel] | None = None
+
+    def serve(self) -> None:
+        with ENGINE_LOCK.open("w") as lock, socket.socket(socket.AF_UNIX) as server:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return
+
+            ENGINE_SOCKET.unlink(missing_ok=True)
+            server.bind(str(ENGINE_SOCKET))
+            server.listen()
+            server.settimeout(min(1, self.idleness.limit))
+            self.model_thread.submit(lambda: list(sentences("")))
+            while not self.idleness.is_over:
+                with contextlib.suppress(TimeoutError):
+                    connection, _ = server.accept()
+                    self.idleness.begin_visit()
+                    threading.Thread(target=self.receive, args=[connection], daemon=True).start()
+
+            ENGINE_SOCKET.unlink()
+
+    def receive(self, connection: socket.socket) -> None:
+        connection.settimeout(None)
+        try:
+            with connection, connection.makefile("rb") as messages:
+                self.answer(connection, messages)
+        except OSError:
+            traceback.print_exc()
+        finally:
+            self.idleness.end_visit()
+
+    def answer(self, connection: socket.socket, messages: IO[bytes]) -> None:
+        request = messages.readline()
+        if not request:
+            return
+
+        speaker = Speaker(peer_pid(connection))
+        with self.handover:
+            wish = json.loads(request)["wish"]
+            has_stopped = self.speaker is not None and self.speaker.dismiss()
+            is_turn = wish == "speak" or (wish == "toggle" and not has_stopped)
+            if is_turn:
+                self.speaker = speaker
+        try:
+            send(connection, {"stopped": has_stopped})
+            if is_turn:
+                self.take_turn(speaker, connection, messages)
+        finally:
+            speaker.has_left.set()
+
+    def take_turn(self, speaker: Speaker, connection: socket.socket, messages: IO[bytes]) -> None:
+        order = messages.readline()
+        if not order:
+            return
+
+        speech = self.model_thread.submit(self.generate, speaker, connection, json.loads(order))
+        messages.read()
+        speaker.has_left.set()
+        if not speech.cancel():
+            speech.result()
+
+    def generate(self, speaker: Speaker, connection: socket.socket, order: dict[str, Any]) -> None:
+        name = order["model"]
+        try:
+            model = self.load(name)
+            settings = read_settings(name, self.runner.settings(name), order["settings"])
+            for sentence in sentences(order["text"]):
+                if speaker.has_left.is_set():
+                    return
+                for audio in model.speak(sentence, settings):
+                    if speaker.has_left.is_set():
+                        return
+                    send(connection, {"rate": audio.rate, "size": len(audio.samples)}, audio.samples)
+            send(connection, {"finished": True})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except SpeakError as error:
+            report(connection, error.message)
+        except FileNotFoundError:
+            traceback.print_exc()
+            report(connection, f"Some files of {name} are missing. Run: speak models download {name}")
+        except Exception as error:
+            traceback.print_exc()
+            report(connection, f"{name} failed: {first_line(error)}")
+
+    def load(self, name: str) -> SpeechModel:
+        if self.loaded and self.loaded[0] == name:
+            return self.loaded[1]
+
+        self.loaded = None
+        model = self.runner.load(self.library.require(name))
+        self.loaded = name, model
+        return model
+
+
+def peer_pid(connection: socket.socket) -> int:
+    macos_sol_local, macos_local_peerpid = 0, 2
+    (pid,) = struct.unpack("i", connection.getsockopt(macos_sol_local, macos_local_peerpid, 4))
+    return pid
+
+
+def report(connection: socket.socket, problem: str) -> None:
+    with contextlib.suppress(OSError):
+        send(connection, {"problem": one_line(problem)})
+
+
+def send(connection: socket.socket, message: dict[str, Any], attachment: bytes = b"") -> None:
+    connection.sendall(json.dumps(message, default=str).encode() + b"\n" + attachment)
+
+
+@dataclass(frozen=True)
+class EngineCall:
+    connection: socket.socket
+    replies: IO[bytes]
+    has_stopped: bool
+
+    @classmethod
+    def open(cls, wish: Literal["speak", "toggle", "stop"]) -> EngineCall:
+        connection = socket.socket(socket.AF_UNIX)
+        connection.connect(str(ENGINE_SOCKET))
+        send(connection, {"wish": wish})
+        replies = connection.makefile("rb")
+        reply = replies.readline()
+        if not reply:
+            raise ConnectionResetError
+
+        return cls(connection, replies, json.loads(reply)["stopped"])
+
+    def speech(self, model: str, text: str, settings: Mapping[str, object]) -> Iterator[Audio]:
+        send(self.connection, {"model": model, "text": text, "settings": settings})
+        while reply := self.replies.readline():
+            message = json.loads(reply)
+            if "problem" in message:
+                raise SpeakError(message["problem"])
+            if "finished" in message:
+                return
+            yield Audio(message["rate"], self.replies.read(message["size"]))
+
+        raise SpeakError(f"The speech engine stopped. See {ENGINE_LOG}")
+
+
+@dataclass(frozen=True)
+class App:
+    runner: ModelRunner
+    command: list[str]
+    idle_seconds: float
+    library: ModelLibrary = field(default_factory=ModelLibrary)
+
+    def call_engine(self, wish: Literal["speak", "toggle"]) -> EngineCall:
+        engine = None
+        deadline = time.monotonic() + ENGINE_START_SECONDS
+        while time.monotonic() < deadline:
+            with contextlib.suppress(FileNotFoundError, ConnectionError):
+                return EngineCall.open(wish)
+            if engine is None or engine.poll() == 0:
+                engine = self.start_engine()
+            elif engine.poll() is not None:
+                break
+            time.sleep(0.02)
+
+        raise SpeakError(f"The speech engine did not start. See {ENGINE_LOG}")
+
+    def start_engine(self) -> subprocess.Popen[bytes]:
+        STATE_FOLDER.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with ENGINE_LOG.open("w") as log:
+            return subprocess.Popen(
+                [*self.command, "run-engine"], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
+            )
+
+    def pick_model(self, config: Config, words: str | None) -> str:
+        if words:
+            return self.library.find(words)
+        if config.model:
+            return config.model
+
+        raise SpeakError(f"No model yet. For a small English one, run: speak models download {FIRST_MODEL}")
+
+    def pick_downloaded_model(self, config: Config, words: str | None) -> str:
+        return self.library.require(self.pick_model(config, words))
+
+
+def play(speech: Iterable[Audio], speed: float) -> bool:
+    player = None
+    try:
+        for audio in speech:
+            if player is None:
+                player = start_player(audio.rate, speed)
+                leave_when_dismissed(player)
+                click.echo("Speaking")
+            player.stdin.write(audio.samples)
+        if player is None:
+            return False
+
+        player.stdin.close()
+        if player.wait() != 0:
+            raise BrokenPipeError
+    except BrokenPipeError:
+        raise SpeakError("ffplay could not play the sound.") from None
+    finally:
+        if player:
+            player.kill()
+            with contextlib.suppress(BrokenPipeError):
+                player.stdin.close()
+
+    return True
+
+
+def leave_when_dismissed(player: subprocess.Popen[bytes] | None = None) -> None:
+    def leave(*_: object) -> None:
+        if player:
+            player.kill()
+        # Python discards an exception that a signal handler raises inside a __del__, so sys.exit could be ignored here.
+        os._exit(0)
+
+    for signal_number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signal_number, leave)
+
+
+def start_player(rate: int, speed: float) -> Any:
+    tempo = [] if speed == 1 else ["-af", f"atempo={speed:g}"]
+    sound = ["-f", "s16le", "-ar", str(rate), "-ch_layout", "mono", "-i", "pipe:0"]
+    try:
+        return subprocess.Popen(
+            ["ffplay", "-nodisp", "-autoexit", "-nostats", "-loglevel", "quiet", *tempo, *sound],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        raise SpeakError("Could not find ffplay. It comes with ffmpeg.") from None
+
+
+COPY_SELECTION = """
+ObjC.import("AppKit");
+ObjC.import("ApplicationServices");
+
+function run() {
+  const prompt = $.NSDictionary.dictionaryWithObjectForKey(true, "AXTrustedCheckOptionPrompt");
+  if (!$.AXIsProcessTrustedWithOptions(prompt)) {
+    return JSON.stringify({ trusted: false, text: "" });
+  }
+
+  const clipboard = $.NSPasteboard.generalPasteboard;
+  const saved = clipboard.pasteboardItems.js.map(copyItem);
+  const before = clipboard.changeCount;
+  pressCommandC();
+  const text = waitForText(clipboard, before);
+
+  if (clipboard.changeCount !== before) {
+    clipboard.clearContents;
+    clipboard.writeObjects($(saved));
+  }
+
+  return JSON.stringify({ trusted: true, text });
+}
+
+function copyItem(item) {
+  const copy = $.NSPasteboardItem.alloc.init;
+  for (const type of item.types.js) {
+    const data = item.dataForType(type);
+    if (!data.isNil()) copy.setDataForType(data, type);
+  }
+  return copy;
+}
+
+function pressCommandC() {
+  const cKey = 8;
+  for (const isDown of [true, false]) {
+    const event = $.CGEventCreateKeyboardEvent($(), cKey, isDown);
+    $.CGEventSetFlags(event, $.kCGEventFlagMaskCommand);
+    $.CGEventPost($.kCGSessionEventTap, event);
+  }
+}
+
+function waitForText(clipboard, before) {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    if (clipboard.changeCount !== before) {
+      const text = clipboard.stringForType("public.utf8-plain-text");
+      if (!text.isNil()) return text.js;
+    }
+    delay(0.02);
+  }
+  return "";
+}
+"""
+
+
+def read_selection() -> str:
+    copy = subprocess.run(
+        ["osascript", "-l", "JavaScript", "-e", COPY_SELECTION], capture_output=True, text=True, check=False
+    )
+    try:
+        selection = json.loads(copy.stdout)
+    except ValueError:
+        raise SpeakError(f"Could not read the selection. {copy.stderr.strip()}") from None
+    if not selection["trusted"]:
+        raise SpeakError("Allow this app under System Settings, Privacy & Security, Accessibility.")
+
+    text = selection["text"].strip()
+    if not text:
+        raise SpeakError("No text is selected.")
+
+    return text
+
+
+def read_text(words: list[str]) -> str:
+    if words:
+        return " ".join(words)
+
+    text = "" if sys.stdin.isatty() else sys.stdin.read().strip()
+    if not text:
+        raise SpeakError('Nothing to say. Try: speak "hello there"')
+
+    return text
+
+
+def split_flags(words: Iterable[str]) -> tuple[list[str], dict[str, str]]:
+    said: list[str] = []
+    flags = {}
+    remaining = iter(words)
+    for word in remaining:
+        flag = re.fullmatch(r"--([a-z][\w-]*)(?:=(.*))?", word, re.DOTALL)
+        if not flag:
+            said.append(word)
+            continue
+
+        value = next(remaining, None) if flag[2] is None else flag[2]
+        if value is None:
+            raise SpeakError(f"{word} needs a value.")
+        flags[setting_name(flag[1])] = value
+
+    return said, flags
+
+
+def setting_name(typed: str) -> str:
+    return typed.replace("-", "_")
+
+
+def one_line(text: str) -> str:
+    return re.sub(r"[\x00-\x1f\x7f-\x9f]+", " ", text)
+
+
+def first_line(error: BaseException) -> str:
+    return str(error).strip().split("\n")[0] or type(error).__name__
+
+
+def show_size(size: int) -> str:
+    return f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{size / 1e6:.0f} MB"
+
+
+def show_value(value: object) -> str:
+    if isinstance(value, bool):
+        return "on" if value else "off"
+
+    return str(value)
+
+
+def show_table(rows: Iterable[tuple[str, ...]]) -> None:
+    rows = [tuple(map(one_line, row)) for row in rows]
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    for row in rows:
+        click.echo("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip())
+
+
+HELP = {
+    "voice": "who speaks, see: speak voices",
+    "instruct": 'tone, or how the voice sounds, such as "calm and warm"',
+    "temperature": "higher varies more, lower is steadier",
+    "exaggeration": "higher is more dramatic",
+    "lang_code": "language of the text",
+    "language": "language of the text",
+    "cfg_scale": "higher keeps closer to the voice and text",
+    "cfg_weight": "higher keeps closer to the voice, lower is slower and calmer",
+    "cfg_value": "higher keeps closer to the voice and text",
+    "guidance_scale": "higher keeps closer to the voice and text",
+    "speaker_cfg_scale": "higher keeps closer to the voice",
+    "repetition_penalty": "higher avoids repeated sounds",
+    "top_k": "lower is steadier",
+    "top_p": "lower is steadier",
+    "min_p": "higher is steadier",
+    "num_steps": "higher is cleaner and slower",
+    "ddpm_steps": "higher is cleaner and slower",
+    "inference_timesteps": "higher is cleaner and slower",
+}
+
+
+class OrderedGroup(click.Group):
+    def list_commands(self, context: click.Context) -> list[str]:
+        return list(self.commands)
+
+
+class SpeakGroup(OrderedGroup):
+    def parse_args(self, context: click.Context, args: list[str]) -> list[str]:
+        if not args and sys.stdin.isatty():
+            args = ["--help"]
+        elif not args or args[0] not in [*self.commands, *context.help_option_names]:
+            args = ["say", *args]
+
+        return super().parse_args(context, args)
+
+
+another_model = click.option("--model", help="Another downloaded model. Part of its name is enough.")
+
+
+@click.group(
+    cls=SpeakGroup,
+    context_settings={"help_option_names": ["-h", "--help"]},
+    epilog="""\b
+Examples:
+  speak "hello there"
+  speak --speed 1.25 --voice zoey "hello there"
+  pbpaste | speak
+  speak models search qwen
+  speak set speed 1.25""",
+)
+def cli() -> None:
+    """Read text aloud with speech models that run on this Mac.
+
+    speak "hello" is short for speak say "hello".
+    """
+
+
+@cli.command(context_settings={"ignore_unknown_options": True}, options_metavar="[--SETTING VALUE]...")
+@click.option("--selection", is_flag=True, help="Speak the text selected in the frontmost app, or stop if something is playing.")
+@another_model
+@click.option("--speed", help=f"Pace, from {SLOWEST:g} to {FASTEST:g}. The pitch stays the same.")
+@click.argument("words", nargs=-1, type=click.UNPROCESSED, metavar="[TEXT]...")
+@click.pass_obj
+def say(app: App, selection: bool, model: str | None, speed: str | None, words: tuple[str, ...]) -> None:
+    """Read text aloud. Reads piped text when none is given.
+
+    Anything "speak settings" lists can be changed for one run, as in --voice zoey.
+    """
+    said, flags = split_flags(words)
+    if selection and said:
+        raise SpeakError("--selection takes no text.")
+
+    leave_when_dismissed()
+    call = app.call_engine("toggle") if selection else None
+    if call and call.has_stopped:
+        click.echo("Stopped")
+        return
+
+    config = Config.load()
+    name = app.pick_model(config, model)
+    pace = config.speed if speed is None else read_speed(speed)
+    text = read_selection() if selection else read_text(said)
+    call = call or app.call_engine("speak")
+    speech = call.speech(name, text, {**config.settings(name), **flags})
+    if not play(speech, pace):
+        raise SpeakError(f"{name} made no sound for this text.")
+
+
+@cli.command()
+def stop() -> None:
+    """Stop what is playing."""
+    has_stopped = False
+    with contextlib.suppress(FileNotFoundError, ConnectionError):
+        has_stopped = EngineCall.open("stop").has_stopped
+    click.echo("Stopped" if has_stopped else "Nothing is playing")
+
+
+@cli.group(cls=OrderedGroup, invoke_without_command=True)
+@click.pass_context
+def models(context: click.Context) -> None:
+    """List, find, download, switch and remove models."""
+    if context.invoked_subcommand:
+        return
+
+    library = context.obj.library
+    installed = library.installed()
+    if not installed:
+        click.echo(f"No models yet. Find one with: speak models search\nOr start with: speak models download {FIRST_MODEL}")
+        return
+
+    current = Config.load().model
+    rows = [("* " + name if name == current else "  " + name, show_size(size), "") for name, size in installed.items()]
+    shared = [("  " + name, show_size(size), "used by other models") for name, size in library.shared_files().items()]
+    show_table([*rows, *shared])
+
+
+@models.command()
+@click.argument("words", nargs=-1)
+@click.option("--language", metavar="CODE", help="Only models for this language, such as pt or en.")
+@click.option("--limit", type=click.IntRange(1, 100), default=20, show_default=True, help="How many to show.")
+@click.pass_obj
+def search(app: App, words: tuple[str, ...], language: str | None, limit: int) -> None:
+    """Find models on Hugging Face that run on this Mac, most downloaded first."""
+    go_online()
+    installed = app.library.installed()
+    found = app.library.search(" ".join(words), language, limit)
+    if not found:
+        raise SpeakError("No model that runs here matches that search.")
+
+    rows = [("MODEL", "SIZE", "LICENSE", "")]
+    for model in found:
+        note = "needs a Hugging Face login" if model.is_gated else ""
+        rows.append((model.name, show_size(model.size), model.license, "downloaded" if model.name in installed else note))
+    show_table(rows)
+
+
+@models.command()
+@click.argument("model")
+@click.pass_obj
+def download(app: App, model: str) -> None:
+    """Download a model and try it with one sentence."""
+    go_online()
+    model = model.removeprefix("https://huggingface.co/")
+    size = show_size(app.library.look_up(model).size)
+    click.echo(f"Downloading {model} ({size})", err=True)
+    app.library.download(model)
+    click.echo("Trying it with one sentence", err=True)
+    try:
+        with quiet_library():
+            for _ in app.runner.load(model).speak(SAMPLE, {}):
+                pass
+    except Exception as error:
+        raise SpeakError(f"{model} was downloaded, but it could not speak: {first_line(error)}") from None
+
+    config = Config.load()
+    if config.model:
+        click.echo(f"Ready. To switch to it, run: speak models use {model}")
+    else:
+        config.use_model(model)
+        click.echo(f"Ready. Using {model}")
+
+
+@models.command()
+@click.argument("model")
+@click.pass_obj
+def use(app: App, model: str) -> None:
+    """Switch to a downloaded model. Part of its name is enough."""
+    name = app.library.find(model)
+    Config.load().use_model(name)
+    click.echo(f"Using {name}")
+
+
+@models.command()
+@click.argument("model")
+@click.pass_obj
+def remove(app: App, model: str) -> None:
+    """Delete a downloaded model, by its full name. Its settings are kept."""
+    freed = app.library.remove(model)
+    Config.load().forget_model(model)
+    click.echo(f"Removed {model} and freed {show_size(freed)}")
+
+
+@cli.command()
+@another_model
+@click.pass_obj
+def voices(app: App, model: str | None) -> None:
+    """Hear the voices of the model and save one."""
+    config = Config.load()
+    name = app.pick_downloaded_model(config, model)
+    known = app.runner.voices(name)
+    if not known:
+        click.echo(f"{name} has one voice of its own.")
+        return
+
+    width = max(len(voice.name) for voice in known)
+    rows = {one_line(f"{voice.name:{width}}  {voice.about}").rstrip(): voice.name for voice in known}
+    if not sys.stdout.isatty():
+        click.echo("\n".join(rows))
+        return
+
+    voice = rows.get(pick_row(app, name, rows))
+    if voice:
+        Config.load().set(name, "voice", voice)
+        click.echo(f"Using the voice {voice}")
+
+
+def pick_row(app: App, model: str, rows: Iterable[str]) -> str:
+    sample = shlex.join([*app.command, "say", "--model", model, SAMPLE])
+    try:
+        picker = subprocess.run(
+            [
+                "fzf",
+                "--header=tab plays a sample, enter saves the voice",
+                f"--bind=tab:execute-silent({sample} --voice {{1}} >/dev/null 2>&1 &)",
+            ],
+            input="\n".join(rows),
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        raise SpeakError("Could not find fzf. Install it, or list the voices with: speak voices | cat") from None
+    with contextlib.suppress(FileNotFoundError, ConnectionError):
+        EngineCall.open("stop")
+
+    return picker.stdout.rstrip("\n")
+
+
+@cli.command()
+@another_model
+@click.pass_obj
+def settings(app: App, model: str | None) -> None:
+    """Show the settings of the model and their values."""
+    config = Config.load()
+    name = app.pick_downloaded_model(config, model)
+    saved = config.settings(name)
+    rows = [("  speed", f"{config.speed:g}", f"{SLOWEST:g} to {FASTEST:g}, shared by every model")]
+    for setting in app.runner.settings(name):
+        default = "default" if setting.default is None else f"{show_value(setting.default)} (default)"
+        value = show_value(saved[setting.name]) if setting.name in saved else default
+        rows.append((f"  {setting.name}", value, HELP.get(setting.name, "")))
+    click.echo(name)
+    show_table(rows)
+    click.echo(f"\nSaved in {CONFIG_FILE}")
+
+
+@cli.command("set")
+@click.argument("name")
+@click.argument("value")
+@another_model
+@click.pass_obj
+def set_setting(app: App, name: str, value: str, model: str | None) -> None:
+    """Save a setting, as in: speak set voice zoey"""
+    config = Config.load()
+    target = app.pick_downloaded_model(config, model)
+    name = setting_name(name)
+    if name == "speed":
+        speed = read_speed(value)
+        config.set(target, name, speed)
+        click.echo(f"speed is now {speed:g} for every model")
+        return
+
+    known = {setting.name: setting for setting in app.runner.settings(target)}
+    if name not in known:
+        refuse_setting(target, name, ["speed", *known])
+    if name == "voice":
+        check_voice(target, value, app.runner.voices(target))
+    saved = known[name].read(value)
+    config.set(target, name, saved)
+    click.echo(f"{name} is now {show_value(saved)} for {target}")
+
+
+@cli.command()
+@click.argument("name")
+@another_model
+@click.pass_obj
+def unset(app: App, name: str, model: str | None) -> None:
+    """Go back to the default for a setting."""
+    config = Config.load()
+    target = app.pick_model(config, model)
+    name = setting_name(name)
+    config.unset(target, name)
+    click.echo(f"{name} is back to its default for {'every model' if name == 'speed' else target}")
+
+
+@cli.command()
+def edit() -> None:
+    """Open the settings file in your editor."""
+    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_FILE.touch()
+    editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "open -t"
+    subprocess.run([*shlex.split(editor), str(CONFIG_FILE)], check=False)
+    Config.load()
+
+
+@cli.command(hidden=True)
+@click.pass_obj
+def run_engine(app: App) -> None:
+    Engine(app.runner, Idleness(app.idle_seconds, time.monotonic)).serve()
+
+
+def main(runner: ModelRunner, command: list[str], idle_seconds: float) -> None:
+    os.chdir("/")  # The libraries would take a folder with a model's name for the model.
+    cli(obj=App(runner, command, idle_seconds), prog_name="speak")
+
+
+if __name__ == "__main__":
+    main(MlxRunner(), [sys.executable, __file__], IDLE_SECONDS)
